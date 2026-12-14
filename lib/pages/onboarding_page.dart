@@ -22,7 +22,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 
   void _goToCreateAccount() {
-    Navigator.pushReplacement(
+    Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => const CreateAccountPage()),
     );

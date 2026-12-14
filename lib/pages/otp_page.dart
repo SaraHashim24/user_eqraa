@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:user_eqraa/pages/home_page.dart';
 import 'package:user_eqraa/pages/login_page.dart';
 import 'package:otp_text_field/otp_text_field.dart';
 import 'package:otp_text_field/style.dart';
@@ -25,6 +26,10 @@ class _OTPPageState extends State<OTPPage> {
   void _confirm() {
     // ابعت _otp و widget.phoneNumber للـ backend
     debugPrint('OTP: $_otp for ${widget.phoneNumber}');
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (context) => HomePage()),
+    );
   }
 
   @override

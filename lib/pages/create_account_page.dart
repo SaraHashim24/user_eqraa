@@ -112,28 +112,45 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
               padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               child: Row(
                 children: [
+                  InkWell(
+                    onTap: () => Navigator.of(context).pop(),
+                    customBorder: CircleBorder(),
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF3F1EC),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Color(0xFFE4E1DA)),
+                      ),
+                      child: Icon(
+                        Icons.arrow_back_rounded,
+                        size: 20,
+                        color: Color(0xFF1F1F1F),
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 15),
                   Container(
-                    width: 30,
-                    height: 30,
+                    width: 50,
+                    height: 50,
                     clipBehavior: Clip.antiAlias,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(10),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color.fromARGB(255, 210, 209, 209),
+                          blurRadius: 4,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
                     ),
                     child: Image.asset(
                       'assets/images/Logo.png',
                       fit: BoxFit.cover,
                     ),
                   ),
-                  SizedBox(width: 5),
-                  Text(
-                    'Eqraa · إقـرأ',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xff245C4A),
-                    ),
-                  ),
-                  Spacer(),
+                 Spacer(),
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     child: Text(
@@ -147,6 +164,7 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
                 ],
               ),
             ),
+            
             Expanded(
               child: SingleChildScrollView(
                 child: Form(
