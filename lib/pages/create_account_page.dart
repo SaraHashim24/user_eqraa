@@ -146,7 +146,7 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
                       ],
                     ),
                     child: Image.asset(
-                      'assets/images/Logo.png',
+                      'assets/images/logo.jpg',
                       fit: BoxFit.cover,
                     ),
                   ),

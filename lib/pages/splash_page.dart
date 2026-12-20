@@ -41,7 +41,7 @@ void initState() {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(30),
                 ),
-                child: Image.asset('assets/images/Logo.png', fit: BoxFit.cover),
+                child: Image.asset('assets/images/logo.jpg', fit: BoxFit.cover),
               ),
                SizedBox(height: 20),
                Text(

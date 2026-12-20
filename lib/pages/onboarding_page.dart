@@ -64,7 +64,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Image.asset(
-                      'assets/images/Logo.png',
+                      'assets/images/logo.jpg',
                       fit: BoxFit.cover,
                     ),
                   ),
