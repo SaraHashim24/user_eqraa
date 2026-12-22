@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:user_eqraa/core/app_strings.dart';
+import 'package:user_eqraa/core/app_theme.dart';
 import 'package:user_eqraa/models/onboarding_model.dart';
 import 'package:user_eqraa/pages/create_account_page.dart';
 import 'package:user_eqraa/pages/login_page.dart';
@@ -13,6 +15,7 @@ class OnboardingPage extends StatefulWidget {
 class _OnboardingPageState extends State<OnboardingPage> {
   final PageController _controller = PageController();
   int _currentIndex = 0;
+
   bool get _isLast => _currentIndex == onboardingList.length - 1;
 
   @override
@@ -21,219 +24,156 @@ class _OnboardingPageState extends State<OnboardingPage> {
     super.dispose();
   }
 
-  void _goToCreateAccount() {
+  void _openRegistration() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const CreateAccountPage()),
+      MaterialPageRoute(builder: (_) => const CreateAccountPage()),
     );
   }
-  void _goToLogin() {
+
+  void _openLogin() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const LoginPage()),
+      MaterialPageRoute(builder: (_) => const LoginPage()),
     );
   }
 
   void _next() {
     if (_isLast) {
-      _goToCreateAccount();
+      _openRegistration();
     } else {
       _controller.nextPage(
-        duration: const Duration(milliseconds: 400),
-        curve: Curves.easeInOut,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
       );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: const Color(0xffEAE9E3),
       body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Row(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          child: Column(
+            children: [
+              Row(
                 children: [
-                  Container(
-                    width: 30,
-                    height: 30,
-                    clipBehavior: Clip.antiAlias,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(20),
-                    ),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
                     child: Image.asset(
                       'assets/images/logo.jpg',
+                      width: 36,
+                      height: 36,
                       fit: BoxFit.cover,
                     ),
                   ),
-                  SizedBox(width: 5),
+                  const SizedBox(width: 10),
                   Text(
-                    'Eqraa · إقـرأ',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xff245C4A),
+                    context.tr('brand'),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.primary,
                     ),
                   ),
-                  Spacer(),
+                  const Spacer(),
                   TextButton(
-                    onPressed: _goToCreateAccount,
-                    child: Text('Skip', style: TextStyle(color: Colors.grey)),
+                    onPressed: _openRegistration,
+                    child: Text(context.tr('skip')),
                   ),
                 ],
               ),
-            ),
-            SizedBox(height: 50),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 15, vertical: 10),
-              child: Text(
-                'Borrow your favorite books in a few simple steps',
+              const SizedBox(height: 18),
+              Text(
+                context.tr('onboarding_title'),
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xff1F2A26),
+                style: Theme.of(context).textTheme.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 18),
+              Expanded(
+                child: PageView.builder(
+                  controller: _controller,
+                  itemCount: onboardingList.length,
+                  onPageChanged: (index) =>
+                      setState(() => _currentIndex = index),
+                  itemBuilder: (context, index) {
+                    final item = onboardingList[index];
+                    return Column(
+                      children: [
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(24),
+                            child: Image.asset(
+                              item.image,
+                              width: double.infinity,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: List.generate(
+                            onboardingList.length,
+                            (dotIndex) => AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              margin: const EdgeInsets.symmetric(horizontal: 4),
+                              width: _currentIndex == dotIndex ? 24 : 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: _currentIndex == dotIndex
+                                    ? AppTheme.primary
+                                    : colors.outlineVariant,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        Text(
+                          context.tr(item.descriptionKey),
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodyLarge
+                              ?.copyWith(
+                                color: colors.onSurfaceVariant,
+                                fontWeight: FontWeight.w500,
+                              ),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                    );
+                  },
                 ),
               ),
-            ),
-            Expanded(
-              child: PageView.builder(
-                controller: _controller,
-                itemCount: onboardingList.length,
-                onPageChanged: (index) {
-                  setState(() {
-                    _currentIndex = index;
-                  });
-                },
-                itemBuilder: (context, index) {
-                  final item = onboardingList[index];
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: Column(
-                      children: [
-                        Flexible(
-                          child: AspectRatio(
-                            aspectRatio: 1, 
-                            child: Container(
-                              width: double.infinity,
-                              clipBehavior: Clip.antiAlias,
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(30),
-                                boxShadow: const [
-                                  BoxShadow(
-                                    color: Colors.black12,
-                                    blurRadius: 12,
-                                    offset: Offset(0, 4),
-                                  ),
-                                ],
-                              ),
-                              child: Image.asset(item.image, fit: BoxFit.cover),
-                            ),
-                          ),
-                        ),
-                        SizedBox(height: 20),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 20),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: List.generate(
-                              onboardingList.length,
-                              (i) => AnimatedContainer(
-                                duration: const Duration(milliseconds: 300),
-                                margin: const EdgeInsets.symmetric(
-                                  horizontal: 3,
-                                ),
-                                width: _currentIndex == i ? 24 : 8,
-                                height: 8,
-                                decoration: BoxDecoration(
-                                  color: _currentIndex == i
-                                      ? const Color(0xff245C4A)
-                                      : Colors.grey.shade400,
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        SizedBox(height: 15),
-                        Text(
-                          item.description,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xff707974),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-              child: Column(
-                children: [
-                  Center(
-                    child: ConstrainedBox(
-                      constraints:  BoxConstraints(
-                        maxWidth: 360,
-                      ),
-                      child: FractionallySizedBox(
-                        widthFactor: 0.85, 
-                        child: SizedBox(
-                          height:
-                              MediaQuery.sizeOf(context).height *
-                              0.065, 
-                          child: ElevatedButton(
-                            onPressed: _next,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xff245C4A),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                            ),
-                            child: Text(
-                              _isLast ? 'Get Started' : 'Next',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _next,
+                  child: Text(
+                    _isLast ? context.tr('get_started') : context.tr('next'),
                   ),
-                  const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Text(
-                        'Already have an account?',
-                        style: TextStyle(color: Colors.grey),
-                      ),
-                      TextButton(
-                        onPressed: _goToLogin,
-                        child: const Text(
-                          'Log in',
-                          style: TextStyle(
-                            color: Color(0xff245C4A),
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    context.tr('already_account'),
+                    style: TextStyle(color: colors.onSurfaceVariant),
+                  ),
+                  TextButton(
+                    onPressed: _openLogin,
+                    child: Text(context.tr('login')),
                   ),
                 ],
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

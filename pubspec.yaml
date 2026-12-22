@@ -30,12 +30,17 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
   country_code_picker: ^3.4.1
-  otp_text_field: ^1.1.5
+  flutter_launcher_icons: ^0.14.4
+  http: ^1.6.0
+  provider: ^6.1.5+1
+  shared_preferences: ^2.5.4
 
 dev_dependencies:
   flutter_test:
@@ -69,6 +74,28 @@ flutter:
 
   # For details regarding adding assets from package dependencies, see
   # https://flutter.dev/to/asset-from-package
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/images/app_icon.jpg"
+  remove_alpha_ios: true
+  background_color_ios: "#FCF6ED"
+  adaptive_icon_background: "#FCF6ED"
+  adaptive_icon_foreground: "assets/images/app_icon.jpg"
+  adaptive_icon_foreground_inset: 0
+  web:
+    generate: true
+    image_path: "assets/images/app_icon.jpg"
+    background_color: "#FCF6ED"
+    theme_color: "#064C3B"
+  windows:
+    generate: true
+    image_path: "assets/images/app_icon.jpg"
+    icon_size: 256
+  macos:
+    generate: true
+    image_path: "assets/images/app_icon.jpg"
 
   # To add custom fonts to your application, add a fonts section here,
   # in this "flutter" section. Each entry in this list should have a

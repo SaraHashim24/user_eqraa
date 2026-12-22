@@ -1,25 +1,21 @@
 class OnboardingModel {
   final String image;
-  final String description;
+  final String descriptionKey;
 
-  const OnboardingModel({
-    required this.image,
-    required this.description,
-  });
+  const OnboardingModel({required this.image, required this.descriptionKey});
 }
 
 const onboardingList = [
   OnboardingModel(
     image: 'assets/images/onboarding1.jpg',
-    description:
-        'Explore a wide collection of books and find your next favorite read.',
+    descriptionKey: 'onboarding_1',
   ),
   OnboardingModel(
     image: 'assets/images/onboarding2.jpg',
-    description: 'Choose the borrowing period that suits you, with ease.',
+    descriptionKey: 'onboarding_2',
   ),
   OnboardingModel(
     image: 'assets/images/onboarding3.jpg',
-    description: 'Follow your request step by step until it reaches you.',
+    descriptionKey: 'onboarding_3',
   ),
 ];

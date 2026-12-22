@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:user_eqraa/pages/onboarding_page.dart';
+import 'package:user_eqraa/core/app_strings.dart';
+import 'package:user_eqraa/core/app_theme.dart';
+import 'package:user_eqraa/pages/language_selection_page.dart';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
@@ -9,31 +11,31 @@ class SplashPage extends StatefulWidget {
 }
 
 class _SplashPageState extends State<SplashPage> {
-@override
-void initState() {
+  @override
+  void initState() {
     super.initState();
     startApp();
   }
 
   Future<void> startApp() async {
-    await Future.delayed(const Duration(seconds: 3));
+    await Future.delayed(const Duration(milliseconds: 1200));
 
     if (!mounted) return;
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (context) => const OnboardingPage()),
+      MaterialPageRoute(builder: (_) => const LanguageSelectionPage()),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor:  Color(0xff245C4A),
+      backgroundColor: AppTheme.primary,
       body: SafeArea(
         child: Center(
           child: Column(
             children: [
-               Spacer(flex: 3),
+              const Spacer(flex: 3),
               Container(
                 width: 150,
                 height: 150,
@@ -43,39 +45,39 @@ void initState() {
                 ),
                 child: Image.asset('assets/images/logo.jpg', fit: BoxFit.cover),
               ),
-               SizedBox(height: 20),
-               Text(
-                'Eqraa · إقـرأ',
+              const SizedBox(height: 20),
+              Text(
+                context.tr('brand'),
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
                   color: Colors.white,
                 ),
               ),
-               SizedBox(height: 10),
-               Text(
+              const SizedBox(height: 10),
+              Text(
                 textAlign: TextAlign.center,
-                'Your digital library for borrowing books with ease',
+                context.tr('tagline'),
                 style: TextStyle(fontSize: 14, color: Colors.white70),
               ),
-               Spacer(flex: 4),
+              const Spacer(flex: 4),
               SizedBox(
                 width: 110,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(10),
-                  child:  LinearProgressIndicator(
+                  child: LinearProgressIndicator(
                     minHeight: 4,
                     color: Colors.white,
                     backgroundColor: Colors.white24,
                   ),
                 ),
               ),
-               SizedBox(height: 10),
-               Text(
-                'The library is being prepared...',
+              const SizedBox(height: 10),
+              Text(
+                context.tr('splash_loading'),
                 style: TextStyle(fontSize: 12, color: Colors.white),
               ),
-               SizedBox(height: 30),
+              const SizedBox(height: 30),
             ],
           ),
         ),

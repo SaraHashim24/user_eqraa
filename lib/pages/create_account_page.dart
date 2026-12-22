@@ -1,7 +1,12 @@
-import 'package:flutter/material.dart';
 import 'package:country_code_picker/country_code_picker.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:user_eqraa/pages/otp_page.dart';
+import 'package:provider/provider.dart';
+import 'package:user_eqraa/core/app_strings.dart';
+import 'package:user_eqraa/core/phone_utils.dart';
+import 'package:user_eqraa/pages/home_page.dart';
+import 'package:user_eqraa/pages/login_page.dart';
+import 'package:user_eqraa/providers/auth_provider.dart';
 
 class CreateAccountPage extends StatefulWidget {
   const CreateAccountPage({super.key});
@@ -11,504 +16,287 @@ class CreateAccountPage extends StatefulWidget {
 }
 
 class _CreateAccountPageState extends State<CreateAccountPage> {
-  String _dialCode = '+963';
   final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
+  final _addressController = TextEditingController();
+  String _dialCode = '+963';
   bool _obscurePassword = true;
-  TextEditingController _nameController = TextEditingController();
-  TextEditingController _passwordController = TextEditingController();
-  TextEditingController _confirmPasswordController = TextEditingController();
-  TextEditingController _phoneController = TextEditingController();
-  TextEditingController _addressController = TextEditingController();
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _passwordController.dispose();
-    _confirmPasswordController.dispose();
-    _phoneController.dispose();
-    _addressController.dispose();
-    super.dispose();
+
+  bool get _isPhoneValid {
+    final digits = _phoneController.text.trim();
+    if (_dialCode == '+963') return RegExp(r'^9\d{8}$').hasMatch(digits);
+    return RegExp(r'^\d{7,12}$').hasMatch(digits);
   }
+
+  bool get _isFormValid =>
+      _nameController.text.trim().isNotEmpty &&
+      _isPhoneValid &&
+      _passwordController.text.length >= 8 &&
+      _confirmPasswordController.text == _passwordController.text &&
+      _addressController.text.trim().isNotEmpty;
 
   @override
   void initState() {
     super.initState();
-    for (final contoller in [
+    for (final controller in [
       _nameController,
+      _phoneController,
       _passwordController,
       _confirmPasswordController,
-      _phoneController,
       _addressController,
     ]) {
-      contoller.addListener(() => setState(() {}));
+      controller.addListener(_onInputChanged);
     }
   }
 
-  String? _validateName(String? v) {
-    if (v == null || v.trim().isEmpty) return 'Please enter the username';
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _phoneController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    _addressController.dispose();
+    super.dispose();
+  }
+
+  void _onInputChanged() => setState(() {});
+
+  String? _validatePhone(String? value) {
+    if ((value ?? '').trim().isEmpty) return context.tr('phone_required');
+    if (!_isPhoneValid) return context.tr('phone_invalid');
     return null;
   }
 
-  String? _validatePassword(String? v) {
-    if (v == null || v.isEmpty) return 'Please enter a password';
-    if (v.length < 8 || v.length > 20) {
-      return 'Password must be between 8 and 20 characters';
-    }
-    return null;
-  }
-
-  String? _validateConfirmPassword(String? v) {
-    if (v == null || v.isEmpty) return 'Please confirm your password';
-    if (v != _passwordController.text) return 'Passwords do not match';
-    return null;
-  }
-
-  String? _validatePhone(String? v) {
-    final value = v?.trim() ?? '';
-    if (value.isEmpty) return 'Please enter your phone number';
-    if (_dialCode == '+963') {
-      if (!RegExp(r'^9\d{8}$').hasMatch(value)) {
-        return 'Enter a valid Syrian number (9XX XXX XXX)';
-      }
-    } else if (!RegExp(r'^\d{7,9}$').hasMatch(value)) {
-      return 'Enter a valid phone number';
-    }
-    return null;
-  }
-
-  String? _validateAddress(String? v) {
-    if (v == null || v.trim().isEmpty) return 'Please enter your address';
-    return null;
-  }
-
-  bool get _isFormValid =>
-      _validateName(_nameController.text) == null &&
-      _validatePassword(_passwordController.text) == null &&
-      _validateConfirmPassword(_confirmPasswordController.text) == null &&
-      _validatePhone(_phoneController.text) == null &&
-      _validateAddress(_addressController.text) == null;
-
-  OutlineInputBorder _border(Color color) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(12),
-    borderSide: BorderSide(color: color),
-  );
-
-  void _goToOTP() {
-    final phone = '$_dialCode${_phoneController.text.trim()}';
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => OTPPage(phoneNumber: phone)),
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+    final auth = context.read<AuthProvider>();
+    final result = await auth.register(
+      name: _nameController.text.trim(),
+      phone: phoneForApi(_dialCode, _phoneController.text),
+      password: _passwordController.text,
+      address: _addressController.text.trim(),
     );
+    if (!mounted) return;
+    if (result == RegistrationResult.authenticated) {
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const HomePage()),
+        (_) => false,
+      );
+    } else if (result == RegistrationResult.accountCreated) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.tr('account_created_login'))),
+      );
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => LoginPage(
+            initialDigits: _phoneController.text,
+            initialDialCode: _dialCode,
+          ),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(auth.errorMessage ?? context.tr('register_failed')),
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+    final colors = Theme.of(context).colorScheme;
+    final locale = Localizations.localeOf(context);
+
     return Scaffold(
-      backgroundColor: Color(0xffEAE9E3),
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      appBar: AppBar(
+        title: Text(context.tr('create_account')),
+        leading: IconButton(
+          onPressed: () => Navigator.maybePop(context),
+          icon: const Icon(Icons.arrow_back_rounded),
+        ),
+      ),
+      body: Form(
+        key: _formKey,
+        autovalidateMode: AutovalidateMode.onUserInteraction,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
           children: [
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            Text(
+              context.tr('register_title'),
+              style: Theme.of(context).textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              context.tr('register_subtitle'),
+              style: TextStyle(color: colors.onSurfaceVariant),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              context.tr('offline_demo_note'),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: colors.primary),
+            ),
+            const SizedBox(height: 24),
+            _label(context, context.tr('name')),
+            TextFormField(
+              controller: _nameController,
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.next,
+              decoration: InputDecoration(hintText: context.tr('name_hint')),
+              validator: (value) => (value ?? '').trim().isEmpty
+                  ? context.tr('name_required')
+                  : null,
+            ),
+            const SizedBox(height: 16),
+            _label(context, context.tr('phone')),
+            Directionality(
+              textDirection: TextDirection.ltr,
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  InkWell(
-                    onTap: () => Navigator.of(context).pop(),
-                    customBorder: CircleBorder(),
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF3F1EC),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Color(0xFFE4E1DA)),
-                      ),
-                      child: Icon(
-                        Icons.arrow_back_rounded,
-                        size: 20,
-                        color: Color(0xFF1F1F1F),
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: 15),
                   Container(
-                    width: 50,
-                    height: 50,
-                    clipBehavior: Clip.antiAlias,
+                    height: 56,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(10),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color.fromARGB(255, 210, 209, 209),
-                          blurRadius: 4,
-                          offset: Offset(0, 2),
-                        ),
-                      ],
+                      color: colors.surface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: colors.outlineVariant),
                     ),
-                    child: Image.asset(
-                      'assets/images/logo.jpg',
-                      fit: BoxFit.cover,
+                    child: CountryCodePicker(
+                      onChanged: (country) {
+                        setState(() => _dialCode = country.dialCode ?? '+963');
+                      },
+                      initialSelection: 'SY',
+                      favorite: const ['SY', 'SA', 'AE', 'JO'],
+                      dialogTextStyle: TextStyle(color: colors.onSurface),
+                      searchDecoration: InputDecoration(
+                        hintText: locale.languageCode == 'ar'
+                            ? 'ابحث عن الدولة'
+                            : 'Search country',
+                      ),
                     ),
                   ),
-                 Spacer(),
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    child: Text(
-                      'Create account',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Color.fromARGB(255, 112, 111, 111),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _phoneController,
+                      keyboardType: TextInputType.phone,
+                      textDirection: TextDirection.ltr,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      maxLength: 12,
+                      decoration: InputDecoration(
+                        hintText: context.tr('phone_hint'),
+                        counterText: '',
                       ),
+                      validator: _validatePhone,
                     ),
                   ),
                 ],
               ),
             ),
-            
-            Expanded(
-              child: SingleChildScrollView(
-                child: Form(
-                  key: _formKey,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(height: 10),
-                      Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 15,
-                          vertical: 10,
-                        ),
-                        child: Text(
-                          'Enter your name',
-                          style: TextStyle(
-                            fontSize: 20,
-                            color: Color(0xff1F2A26),
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        child: TextFormField(
-                          controller: _nameController,
-                          keyboardType: TextInputType.text,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.allow(
-                              RegExp(r'[a-zA-Z ]'),
-                            ),
-                          ],
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Please enter the username';
-                            }
-                            return null;
-                          },
-                          decoration: InputDecoration(
-                            hintText: 'Username',
-                            counterText: '',
-                            filled: true,
-                            fillColor: Colors.white,
-                            border: _border(Colors.grey.shade300),
-                            enabledBorder: _border(Colors.grey.shade300),
-                            focusedBorder: _border(const Color(0xff245C4A)),
-                          ),
-                        ),
-                      ),
-                      SizedBox(height: 5),
-                      Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 15,
-                          vertical: 10,
-                        ),
-                        child: Text(
-                          'Enter your password',
-                          style: TextStyle(
-                            fontSize: 20,
-                            color: Color(0xff1F2A26),
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        child: TextFormField(
-                          controller: _passwordController,
-                          obscureText: _obscurePassword,
-                          keyboardType: TextInputType.visiblePassword,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.allow(
-                              RegExp(r'[\x21-\x7E]'),
-                            ),
-                          ],
-                          validator: _validatePassword,
-                          maxLength: 20,
-                          decoration: InputDecoration(
-                            suffixIcon: IconButton(
-                              icon: Icon(
-                                _obscurePassword
-                                    ? Icons.visibility_off_outlined
-                                    : Icons.visibility_outlined,
-                                color: Colors.grey.shade600,
-                              ),
-                              onPressed: () {
-                                setState(
-                                  () => _obscurePassword = !_obscurePassword,
-                                );
-                              },
-                            ),
-                            hintText: 'Confirm Password',
-                            counterText: '',
-                            filled: true,
-                            fillColor: Colors.white,
-                            border: _border(Colors.grey.shade300),
-                            enabledBorder: _border(Colors.grey.shade300),
-                            focusedBorder: _border(const Color(0xff245C4A)),
-                            errorBorder: _border(Colors.red),
-                            focusedErrorBorder: _border(Colors.red),
-                          ),
-                        ),
-                      ),
-                      Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 15,
-                          vertical: 10,
-                        ),
-                        child: Text(
-                          'Confirm your password',
-                          style: TextStyle(
-                            fontSize: 20,
-                            color: Color(0xff1F2A26),
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        child: TextFormField(
-                          controller: _confirmPasswordController,
-                          obscureText: _obscurePassword,
-                          keyboardType: TextInputType.visiblePassword,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.allow(
-                              RegExp(r'[\x21-\x7E]'),
-                            ),
-                          ],
-                          maxLength: 20,
-                          validator: _validateConfirmPassword,
-                          decoration: InputDecoration(
-                            suffixIcon: IconButton(
-                              icon: Icon(
-                                _obscurePassword
-                                    ? Icons.visibility_off_outlined
-                                    : Icons.visibility_outlined,
-                                color: Colors.grey.shade600,
-                              ),
-                              onPressed: () {
-                                setState(
-                                  () => _obscurePassword = !_obscurePassword,
-                                );
-                              },
-                            ),
-                            hintText: 'Confirm Password',
-                            counterText: '',
-                            filled: true,
-                            fillColor: Colors.white,
-                            border: _border(Colors.grey.shade300),
-                            enabledBorder: _border(Colors.grey.shade300),
-                            focusedBorder: _border(const Color(0xff245C4A)),
-                            errorBorder: _border(Colors.red),
-                            focusedErrorBorder: _border(Colors.red),
-                          ),
-                        ),
-                      ),
-                      SizedBox(height: 5),
-                      Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 15,
-                          vertical: 10,
-                        ),
-                        child: Text(
-                          'Enter your address',
-                          style: TextStyle(
-                            fontSize: 20,
-                            color: Color(0xff1F2A26),
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        child: TextFormField(
-                          controller: _addressController,
-                          keyboardType: TextInputType.streetAddress,
-                          textCapitalization: TextCapitalization.sentences,
-                          validator: _validateAddress,
-                          decoration: InputDecoration(
-                            hintText: 'e.g. Damascus - Mazzeh',
-                            counterText: '',
-                            filled: true,
-                            fillColor: Colors.white,
-                            border: _border(Colors.grey.shade300),
-                            enabledBorder: _border(Colors.grey.shade300),
-                            focusedBorder: _border(const Color(0xff245C4A)),
-                            errorBorder: _border(Colors.red),
-                            focusedErrorBorder: _border(Colors.red),
-                          ),
-                        ),
-                      ),
-                      Padding(
-                        padding: EdgeInsets.only(left: 15, top: 20, right: 15),
-                        child: Text(
-                          'Enter your phone number',
-                          style: TextStyle(
-                            fontSize: 20,
-                            color: Color(0xff1F2A26),
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 20),
-                        child: Text(
-                          'We will send you a numeric verification code to confirm your account at Iqraa Library.',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Color.fromARGB(255, 112, 111, 111),
-                          ),
-                        ),
-                      ),
-                      Padding(
-                        padding: EdgeInsets.only(left: 15, top: 10, right: 15),
-                        child: Text(
-                          'Phone number',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: Colors.grey.shade300),
-                              ),
-                              child: CountryCodePicker(
-                                onChanged: (country) {
-                                  setState(
-                                    () =>
-                                        _dialCode = country.dialCode ?? '+963',
-                                  );
-                                },
-                                initialSelection: 'SY',
-                                favorite: ['SY', 'SA', 'AE', 'JO'],
-                                showCountryOnly: false,
-                                showOnlyCountryWhenClosed: false,
-                                alignLeft: false,
-                                padding: EdgeInsets.symmetric(horizontal: 4),
-                              ),
-                            ),
-                            SizedBox(width: 8),
-                            Expanded(
-                              child: TextFormField(
-                                controller: _phoneController,
-                                keyboardType: TextInputType.number,
-                                inputFormatters: [
-                                  FilteringTextInputFormatter.digitsOnly,
-                                ],
-                                maxLength: 9,
-                                validator: _validatePhone,
-                                decoration: InputDecoration(
-                                  hintText: '9XX XXX XXX',
-                                  counterText: '',
-                                  filled: true,
-                                  fillColor: Colors.white,
-                                  border: _border(Colors.grey.shade300),
-                                  enabledBorder: _border(Colors.grey.shade300),
-                                  focusedBorder: _border(
-                                    const Color(0xff245C4A),
-                                  ),
-                                  errorBorder: _border(Colors.red),
-                                  focusedErrorBorder: _border(Colors.red),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 20),
-                        child: Text(
-                          'Ensure that you enter a valid phone number to receive loan notifications.',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Color.fromARGB(255, 112, 111, 111),
-                          ),
-                        ),
-                      ),
-                    ],
+            const SizedBox(height: 4),
+            Text(
+              context.tr('phone_help'),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: colors.onSurfaceVariant),
+            ),
+            const SizedBox(height: 16),
+            _label(context, context.tr('password')),
+            TextFormField(
+              controller: _passwordController,
+              obscureText: _obscurePassword,
+              textInputAction: TextInputAction.next,
+              maxLength: 64,
+              decoration: InputDecoration(
+                hintText: context.tr('password_hint'),
+                counterText: '',
+                suffixIcon: IconButton(
+                  onPressed: () =>
+                      setState(() => _obscurePassword = !_obscurePassword),
+                  icon: Icon(
+                    _obscurePassword
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
                   ),
                 ),
               ),
+              validator: (value) {
+                if ((value ?? '').isEmpty) {
+                  return context.tr('password_required');
+                }
+                if (value!.length < 8) return context.tr('password_short');
+                return null;
+              },
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-              child: Column(
-                children: [
-                  Center(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: 360),
-                      child: FractionallySizedBox(
-                        widthFactor: 0.85,
-                        child: SizedBox(
-                          height: MediaQuery.sizeOf(context).height * 0.065,
-                          child: ElevatedButton(
-                            onPressed: _isFormValid ? _goToOTP : null,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xff245C4A),
-                              disabledBackgroundColor: const Color(
-                                0x66245C4A,
-                              ), // ضيفها
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                            ),
-                            child: Text(
-                              'Continue',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: 10),
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 20),
-                    child: Text(
-                      'By continuing, you agree to the Terms of Use and Privacy Policy.',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Color.fromARGB(255, 112, 111, 111),
-                      ),
-                    ),
-                  ),
-                ],
+            const SizedBox(height: 16),
+            _label(context, context.tr('confirm_password')),
+            TextFormField(
+              controller: _confirmPasswordController,
+              obscureText: _obscurePassword,
+              textInputAction: TextInputAction.next,
+              decoration: InputDecoration(
+                hintText: context.tr('confirm_password'),
               ),
+              validator: (value) {
+                if ((value ?? '').isEmpty) {
+                  return context.tr('password_required');
+                }
+                if (value != _passwordController.text) {
+                  return context.tr('password_mismatch');
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 16),
+            _label(context, context.tr('address')),
+            TextFormField(
+              controller: _addressController,
+              textCapitalization: TextCapitalization.sentences,
+              textInputAction: TextInputAction.done,
+              decoration: InputDecoration(hintText: context.tr('address_hint')),
+              validator: (value) => (value ?? '').trim().isEmpty
+                  ? context.tr('address_required')
+                  : null,
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton(
+              onPressed: _isFormValid && !auth.isLoading ? _submit : null,
+              child: auth.isLoading
+                  ? const SizedBox.square(
+                      dimension: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : Text(context.tr('continue')),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              context.tr('terms'),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: colors.onSurfaceVariant),
             ),
           ],
         ),
       ),
     );
   }
+
+  Widget _label(BuildContext context, String text) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(
+      text,
+      style: Theme.of(context).textTheme.labelLarge
+          ?.copyWith(fontWeight: FontWeight.w600),
+    ),
+  );
 }

@@ -1,17 +1,42 @@
-# user_eqraa
+# إقرأ | Eqraa
 
-A new Flutter project.
+تطبيق Flutter تجريبي لمكتبة استعارة الكتب، بواجهتين عربية RTL وإنجليزية LTR، مع ثيم فاتح وداكن.
 
-## Getting Started
+## التشغيل
 
-This project is a starting point for a Flutter application.
+```bash
+flutter pub get
+flutter run -d windows
+```
 
-A few resources to get you started if this is your first Flutter project:
+لا يحتاج التطبيق حاليًا إلى تشغيل backend. إنشاء الحساب والدخول يعملان محليًا على الجهاز:
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+- التسجيل يحفظ الاسم ورقم الهاتف والعنوان في `SharedPreferences` ويفتح التطبيق.
+- تسجيل الدخول يقبل رقمًا صالحًا وكلمة مرور غير فارغة لإنشاء جلسة تجريبية محلية.
+- كلمة المرور لا تُحفظ ولا يتم التحقق منها؛ هذا الوضع للعرض والتجربة فقط، وليس للمصادقة الحقيقية.
+- تعديل الملف الشخصي وتسجيل الخروج يعملان محليًا.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+تظهر شاشة اختيار اللغة بعد شاشة البداية، ويُحفظ اختيار اللغة والثيم والتنبيهات والجلسة محليًا.
+
+## أيقونة التطبيق
+
+ملف الأيقونة المستخدم للمنصات هو `assets/images/app_icon.jpg`. بعد تغييره، أعد توليد أيقونات المنصات بالأمر:
+
+```bash
+dart run flutter_launcher_icons
+```
+
+## تقسيم المشروع
+
+- `lib/core/`: الثيم والنصوص وتنسيق أرقام الهاتف.
+- `lib/models/`: نماذج البيانات.
+- `lib/pages/`: الشاشات والتنقل.
+- `lib/providers/`: الحالة المحلية باستخدام Provider.
+- `lib/services/`: عميل API محفوظ للتكامل لاحقًا؛ التطبيق الحالي لا يستدعيه.
+
+## الفحوصات
+
+```bash
+flutter analyze
+flutter test
+```
