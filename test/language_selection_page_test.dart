@@ -8,10 +8,12 @@ import 'package:user_eqraa/pages/onboarding_page.dart';
 import 'package:user_eqraa/providers/app_settings_provider.dart';
 import 'package:user_eqraa/providers/auth_provider.dart';
 
+import 'helpers/localized_app.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('splash opens language selection and persists choice', (
+  testWidgets('splash opens language selection and switches locale', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -20,16 +22,21 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     SharedPreferences.setMockInitialValues({});
     final preferences = await SharedPreferences.getInstance();
+    await initializeTestLocalization();
 
     await tester.pumpWidget(
-      MultiProvider(
-        providers: [
-          ChangeNotifierProvider(
-            create: (_) => AppSettingsProvider(preferences),
-          ),
-          ChangeNotifierProvider(create: (_) => AuthProvider(preferences)),
-        ],
-        child: const MyApp(),
+      withEasyLocalization(
+        startLocale: const Locale('ar'),
+        saveLocale: true,
+        child: MultiProvider(
+          providers: [
+            ChangeNotifierProvider(
+              create: (_) => AppSettingsProvider(preferences),
+            ),
+            ChangeNotifierProvider(create: (_) => AuthProvider(preferences)),
+          ],
+          child: const MyApp(),
+        ),
       ),
     );
     await tester.pump(const Duration(milliseconds: 1200));
@@ -50,7 +57,6 @@ void main() {
       find.text('Borrow your favorite books in a few simple steps'),
       findsOneWidget,
     );
-    expect(preferences.getString('app_language'), 'en');
     expect(tester.takeException(), isNull);
   });
 }

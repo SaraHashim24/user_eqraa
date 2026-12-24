@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'dart:math';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:user_eqraa/models/user_profile.dart';
@@ -11,9 +13,12 @@ class AuthProvider extends ChangeNotifier {
     : _isAuthenticated = _preferences.getBool(_sessionKey) ?? false,
       _user = _readCachedUser(_preferences);
 
+  static const invalidCredentialsMessage =
+      'The phone number or password is incorrect.';
   static const _sessionKey = 'local_demo_session';
   static const _userKey = 'auth_user';
   static const _accountsKey = 'registered_accounts';
+  static const _credentialsKey = 'registered_credentials';
 
   final SharedPreferences _preferences;
   UserProfile? _user;
@@ -42,6 +47,17 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Map<String, dynamic> _readCredentials() {
+    final raw = _preferences.getString(_credentialsKey);
+    if (raw == null) return {};
+    try {
+      final decoded = jsonDecode(raw);
+      return decoded is Map<String, dynamic> ? decoded : {};
+    } on FormatException {
+      return {};
+    }
+  }
+
   Future<void> _rememberAccount(UserProfile user, {String? oldPhone}) async {
     final accounts = _readAccounts();
     if (oldPhone != null) accounts.remove(oldPhone);
@@ -49,25 +65,54 @@ class AuthProvider extends ChangeNotifier {
     if (!await _preferences.setString(_accountsKey, jsonEncode(accounts))) {
       throw StateError('Could not save the local account.');
     }
+    if (oldPhone != null && oldPhone != user.phone) {
+      final credentials = _readCredentials();
+      final credential = credentials.remove(oldPhone);
+      if (credential != null) credentials[user.phone] = credential;
+      if (!await _preferences.setString(
+        _credentialsKey,
+        jsonEncode(credentials),
+      )) {
+        throw StateError('Could not update the local account credentials.');
+      }
+    }
   }
 
-  Future<bool> login({
-    required String phone,
-    String displayName = 'Reader',
-  }) async {
-    if (phone.trim().isEmpty) {
-      _failRequest('A phone number is required.');
+  Future<void> _rememberCredential(String phone, String password) async {
+    final salt = List<int>.generate(16, (_) => Random.secure().nextInt(256));
+    final encodedSalt = base64UrlEncode(salt);
+    final credentials = _readCredentials();
+    credentials[phone] = {
+      'salt': encodedSalt,
+      'hash': _passwordHash(encodedSalt, password),
+    };
+    if (!await _preferences.setString(
+      _credentialsKey,
+      jsonEncode(credentials),
+    )) {
+      throw StateError('Could not save the local account credentials.');
+    }
+  }
+
+  Future<bool> login({required String phone, required String password}) async {
+    if (phone.trim().isEmpty || password.isEmpty) {
+      _failRequest('A phone number and password are required.');
       return false;
     }
     _beginRequest();
     try {
-      final currentUser = _user;
       final saved = _readAccounts()[phone];
-      final user = currentUser?.phone == phone
-          ? currentUser!
-          : saved is Map<String, dynamic>
-          ? UserProfile.fromJson(saved)
-          : UserProfile(name: displayName, phone: phone);
+      final credential = _readCredentials()[phone];
+      if (saved is! Map<String, dynamic> ||
+          credential is! Map<String, dynamic> ||
+          credential['salt'] is! String ||
+          credential['hash'] is! String ||
+          credential['hash'] !=
+              _passwordHash(credential['salt'] as String, password)) {
+        _failRequest(invalidCredentialsMessage);
+        return false;
+      }
+      final user = UserProfile.fromJson(saved);
       await _saveLocalSession(user);
       _finishRequest();
       return true;
@@ -90,8 +135,13 @@ class AuthProvider extends ChangeNotifier {
       _failRequest('Complete all required account details.');
       return RegistrationResult.failed;
     }
+    if (accountExists(phone)) {
+      _failRequest('An account with this phone number already exists.');
+      return RegistrationResult.failed;
+    }
     _beginRequest();
     try {
+      await _rememberCredential(phone, password);
       await _saveLocalSession(
         UserProfile(name: name, phone: phone, address: address),
       );
@@ -206,4 +256,7 @@ class AuthProvider extends ChangeNotifier {
     }
     return null;
   }
+
+  static String _passwordHash(String salt, String password) =>
+      sha256.convert(utf8.encode('$salt:$password')).toString();
 }

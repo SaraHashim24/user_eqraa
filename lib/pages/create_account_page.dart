@@ -1,11 +1,12 @@
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:user_eqraa/core/app_strings.dart';
-import 'package:user_eqraa/core/phone_utils.dart';
+import 'package:user_eqraa/core/helpers/phone_utils.dart';
 import 'package:user_eqraa/pages/home_page.dart';
 import 'package:user_eqraa/pages/login_page.dart';
+import 'package:user_eqraa/pages/otp_page.dart';
 import 'package:user_eqraa/providers/auth_provider.dart';
 
 class CreateAccountPage extends StatefulWidget {
@@ -65,17 +66,28 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
   void _onInputChanged() => setState(() {});
 
   String? _validatePhone(String? value) {
-    if ((value ?? '').trim().isEmpty) return context.tr('phone_required');
-    if (!_isPhoneValid) return context.tr('phone_invalid');
+    if ((value ?? '').trim().isEmpty) return 'phone_required'.tr();
+    if (!_isPhoneValid) return 'phone_invalid'.tr();
     return null;
   }
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     final auth = context.read<AuthProvider>();
+    final phone = phoneForApi(_dialCode, _phoneController.text);
+    if (auth.accountExists(phone)) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('account_exists'.tr())));
+      return;
+    }
+    final verified = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => OtpPage(phone: phone)),
+    );
+    if (verified != true || !mounted) return;
     final result = await auth.register(
       name: _nameController.text.trim(),
-      phone: phoneForApi(_dialCode, _phoneController.text),
+      phone: phone,
       password: _passwordController.text,
       address: _addressController.text.trim(),
     );
@@ -87,9 +99,8 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
         (_) => false,
       );
     } else if (result == RegistrationResult.accountCreated) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.tr('account_created_login'))),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('account_created_login'.tr())));
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
@@ -101,9 +112,7 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(auth.errorMessage ?? context.tr('register_failed')),
-        ),
+        SnackBar(content: Text(auth.errorMessage ?? 'register_failed'.tr())),
       );
     }
   }
@@ -112,11 +121,10 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final colors = Theme.of(context).colorScheme;
-    final locale = Localizations.localeOf(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(context.tr('create_account')),
+        title: Text('create_account'.tr()),
         leading: IconButton(
           onPressed: () => Navigator.maybePop(context),
           icon: const Icon(Icons.arrow_back_rounded),
@@ -129,34 +137,33 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
           children: [
             Text(
-              context.tr('register_title'),
+              'register_title'.tr(),
               style: Theme.of(context).textTheme.headlineSmall
                   ?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 6),
             Text(
-              context.tr('register_subtitle'),
+              'register_subtitle'.tr(),
               style: TextStyle(color: colors.onSurfaceVariant),
             ),
             const SizedBox(height: 8),
             Text(
-              context.tr('offline_demo_note'),
+              'offline_demo_note'.tr(),
               style: Theme.of(context).textTheme.bodySmall
                   ?.copyWith(color: colors.primary),
             ),
             const SizedBox(height: 24),
-            _label(context, context.tr('name')),
+            _label(context, 'name'.tr()),
             TextFormField(
               controller: _nameController,
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.next,
-              decoration: InputDecoration(hintText: context.tr('name_hint')),
-              validator: (value) => (value ?? '').trim().isEmpty
-                  ? context.tr('name_required')
-                  : null,
+              decoration: InputDecoration(hintText: 'name_hint'.tr()),
+              validator: (value) =>
+                  (value ?? '').trim().isEmpty ? 'name_required'.tr() : null,
             ),
             const SizedBox(height: 16),
-            _label(context, context.tr('phone')),
+            _label(context, 'phone'.tr()),
             Directionality(
               textDirection: TextDirection.ltr,
               child: Row(
@@ -177,9 +184,7 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
                       favorite: const ['SY', 'SA', 'AE', 'JO'],
                       dialogTextStyle: TextStyle(color: colors.onSurface),
                       searchDecoration: InputDecoration(
-                        hintText: locale.languageCode == 'ar'
-                            ? 'ابحث عن الدولة'
-                            : 'Search country',
+                        hintText: 'search_country'.tr(),
                       ),
                     ),
                   ),
@@ -192,7 +197,7 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       maxLength: 12,
                       decoration: InputDecoration(
-                        hintText: context.tr('phone_hint'),
+                        hintText: 'phone_hint'.tr(),
                         counterText: '',
                       ),
                       validator: _validatePhone,
@@ -203,19 +208,19 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
             ),
             const SizedBox(height: 4),
             Text(
-              context.tr('phone_help'),
+              'phone_help'.tr(),
               style: Theme.of(context).textTheme.bodySmall
                   ?.copyWith(color: colors.onSurfaceVariant),
             ),
             const SizedBox(height: 16),
-            _label(context, context.tr('password')),
+            _label(context, 'password'.tr()),
             TextFormField(
               controller: _passwordController,
               obscureText: _obscurePassword,
               textInputAction: TextInputAction.next,
               maxLength: 64,
               decoration: InputDecoration(
-                hintText: context.tr('password_hint'),
+                hintText: 'password_hint'.tr(),
                 counterText: '',
                 suffixIcon: IconButton(
                   onPressed: () =>
@@ -229,41 +234,38 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
               ),
               validator: (value) {
                 if ((value ?? '').isEmpty) {
-                  return context.tr('password_required');
+                  return 'password_required'.tr();
                 }
-                if (value!.length < 8) return context.tr('password_short');
+                if (value!.length < 8) return 'password_short'.tr();
                 return null;
               },
             ),
             const SizedBox(height: 16),
-            _label(context, context.tr('confirm_password')),
+            _label(context, 'confirm_password'.tr()),
             TextFormField(
               controller: _confirmPasswordController,
               obscureText: _obscurePassword,
               textInputAction: TextInputAction.next,
-              decoration: InputDecoration(
-                hintText: context.tr('confirm_password'),
-              ),
+              decoration: InputDecoration(hintText: 'confirm_password'.tr()),
               validator: (value) {
                 if ((value ?? '').isEmpty) {
-                  return context.tr('password_required');
+                  return 'password_required'.tr();
                 }
                 if (value != _passwordController.text) {
-                  return context.tr('password_mismatch');
+                  return 'password_mismatch'.tr();
                 }
                 return null;
               },
             ),
             const SizedBox(height: 16),
-            _label(context, context.tr('address')),
+            _label(context, 'address'.tr()),
             TextFormField(
               controller: _addressController,
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.done,
-              decoration: InputDecoration(hintText: context.tr('address_hint')),
-              validator: (value) => (value ?? '').trim().isEmpty
-                  ? context.tr('address_required')
-                  : null,
+              decoration: InputDecoration(hintText: 'address_hint'.tr()),
+              validator: (value) =>
+                  (value ?? '').trim().isEmpty ? 'address_required'.tr() : null,
             ),
             const SizedBox(height: 24),
             ElevatedButton(
@@ -276,11 +278,11 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
                         color: Colors.white,
                       ),
                     )
-                  : Text(context.tr('continue')),
+                  : Text('continue'.tr()),
             ),
             const SizedBox(height: 12),
             Text(
-              context.tr('terms'),
+              'terms'.tr(),
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall
                   ?.copyWith(color: colors.onSurfaceVariant),

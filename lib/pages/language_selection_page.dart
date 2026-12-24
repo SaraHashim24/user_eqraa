@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:provider/provider.dart';
-import 'package:user_eqraa/core/app_strings.dart';
-import 'package:user_eqraa/core/app_theme.dart';
+import 'package:user_eqraa/core/resources/app_colors.dart';
 import 'package:user_eqraa/pages/home_page.dart';
 import 'package:user_eqraa/pages/onboarding_page.dart';
-import 'package:user_eqraa/providers/app_settings_provider.dart';
 import 'package:user_eqraa/providers/auth_provider.dart';
 
 class LanguageSelectionPage extends StatefulWidget {
@@ -21,7 +20,13 @@ class _LanguageSelectionPageState extends State<LanguageSelectionPage> {
   @override
   void initState() {
     super.initState();
-    _selectedLanguage = context.read<AppSettingsProvider>().locale.languageCode;
+    _selectedLanguage = 'ar';
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _selectedLanguage = context.locale.languageCode;
   }
 
   Future<void> _selectLanguage(String languageCode) async {
@@ -32,12 +37,17 @@ class _LanguageSelectionPageState extends State<LanguageSelectionPage> {
       _isSaving = true;
     });
     try {
-      await context.read<AppSettingsProvider>().setLanguage(languageCode);
+      await context.setLocale(Locale(languageCode));
     } on StateError {
       if (!mounted) return;
       setState(() => _selectedLanguage = previousLanguage);
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(context.tr('settings_failed'))));
+          .showSnackBar(SnackBar(content: Text('settings_failed'.tr())));
+    } on ArgumentError {
+      if (!mounted) return;
+      setState(() => _selectedLanguage = previousLanguage);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('settings_failed'.tr())));
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -46,7 +56,7 @@ class _LanguageSelectionPageState extends State<LanguageSelectionPage> {
   Future<void> _continue() async {
     setState(() => _isSaving = true);
     try {
-      await context.read<AppSettingsProvider>().setLanguage(_selectedLanguage);
+      await context.setLocale(Locale(_selectedLanguage));
       if (!mounted) return;
       final nextPage = context.read<AuthProvider>().isAuthenticated
           ? const HomePage()
@@ -58,7 +68,11 @@ class _LanguageSelectionPageState extends State<LanguageSelectionPage> {
     } on StateError {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(context.tr('settings_failed'))));
+          .showSnackBar(SnackBar(content: Text('settings_failed'.tr())));
+    } on ArgumentError {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('settings_failed'.tr())));
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -88,14 +102,14 @@ class _LanguageSelectionPageState extends State<LanguageSelectionPage> {
                   ),
                   const SizedBox(height: 24),
                   Text(
-                    context.tr('choose_language'),
+                    'choose_language'.tr(),
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.headlineSmall
                         ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    context.tr('language_subtitle'),
+                    'language_subtitle'.tr(),
                     textAlign: TextAlign.center,
                     style: TextStyle(color: colors.onSurfaceVariant),
                   ),
@@ -125,7 +139,7 @@ class _LanguageSelectionPageState extends State<LanguageSelectionPage> {
                                 color: Colors.white,
                               ),
                             )
-                          : Text(context.tr('continue_app')),
+                          : Text('continue_app'.tr()),
                     ),
                   ),
                 ],
@@ -151,7 +165,7 @@ class _LanguageSelectionPageState extends State<LanguageSelectionPage> {
         color: isSelected ? colors.primaryContainer : colors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isSelected ? AppTheme.primary : colors.outlineVariant,
+          color: isSelected ? AppColors.primary : colors.outlineVariant,
           width: isSelected ? 1.5 : 1,
         ),
       ),
@@ -173,7 +187,7 @@ class _LanguageSelectionPageState extends State<LanguageSelectionPage> {
             subtitle: Text(subtitle),
             trailing: Icon(
               isSelected ? Icons.check_circle : Icons.radio_button_unchecked,
-              color: isSelected ? AppTheme.primary : colors.onSurfaceVariant,
+              color: isSelected ? AppColors.primary : colors.onSurfaceVariant,
             ),
           ),
         ),

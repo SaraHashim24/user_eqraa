@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:user_eqraa/core/app_strings.dart';
-import 'package:user_eqraa/core/app_theme.dart';
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:user_eqraa/core/resources/app_colors.dart';
 import 'package:user_eqraa/pages/language_selection_page.dart';
 
 class SplashPage extends StatefulWidget {
@@ -30,7 +30,7 @@ class _SplashPageState extends State<SplashPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.primary,
+      backgroundColor: AppColors.primary,
       body: SafeArea(
         child: Center(
           child: Column(
@@ -47,7 +47,7 @@ class _SplashPageState extends State<SplashPage> {
               ),
               const SizedBox(height: 20),
               Text(
-                context.tr('brand'),
+                'brand'.tr(),
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
@@ -57,7 +57,7 @@ class _SplashPageState extends State<SplashPage> {
               const SizedBox(height: 10),
               Text(
                 textAlign: TextAlign.center,
-                context.tr('tagline'),
+                'tagline'.tr(),
                 style: TextStyle(fontSize: 14, color: Colors.white70),
               ),
               const Spacer(flex: 4),
@@ -74,7 +74,7 @@ class _SplashPageState extends State<SplashPage> {
               ),
               const SizedBox(height: 10),
               Text(
-                context.tr('splash_loading'),
+                'splash_loading'.tr(),
                 style: TextStyle(fontSize: 12, color: Colors.white),
               ),
               const SizedBox(height: 30),

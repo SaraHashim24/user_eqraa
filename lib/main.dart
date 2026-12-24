@@ -1,22 +1,36 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:user_eqraa/core/app_theme.dart';
+import 'package:user_eqraa/core/resources/app_theme.dart';
 import 'package:user_eqraa/pages/splash_page.dart';
 import 'package:user_eqraa/providers/app_settings_provider.dart';
 import 'package:user_eqraa/providers/auth_provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await EasyLocalization.ensureInitialized();
   final preferences = await SharedPreferences.getInstance();
+  final savedLanguage = preferences.getString('app_language');
+  final startLocale = savedLanguage == 'en'
+      ? const Locale('en')
+      : const Locale('ar');
   runApp(
-    MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => AppSettingsProvider(preferences)),
-        ChangeNotifierProvider(create: (_) => AuthProvider(preferences)),
-      ],
-      child: const MyApp(),
+    EasyLocalization(
+      supportedLocales: const [Locale('ar'), Locale('en')],
+      fallbackLocale: const Locale('ar'),
+      startLocale: startLocale,
+      path: 'assets/i18n',
+      saveLocale: true,
+      child: MultiProvider(
+        providers: [
+          ChangeNotifierProvider(
+            create: (_) => AppSettingsProvider(preferences),
+          ),
+          ChangeNotifierProvider(create: (_) => AuthProvider(preferences)),
+        ],
+        child: const MyApp(),
+      ),
     ),
   );
 }
@@ -30,13 +44,9 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Eqraa',
-      locale: settings.locale,
-      supportedLocales: const [Locale('en'), Locale('ar')],
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
+      locale: context.locale,
+      supportedLocales: context.supportedLocales,
+      localizationsDelegates: context.localizationDelegates,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: settings.themeMode,

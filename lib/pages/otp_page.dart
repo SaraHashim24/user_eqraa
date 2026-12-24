@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 
 /// يرجّع true عند نجاح التحقق.
 class OtpPage extends StatefulWidget {
@@ -57,20 +58,22 @@ class _OtpPageState extends State<OtpPage> {
 
   @override
   Widget build(BuildContext context) {
-    final ar = Localizations.localeOf(context).languageCode == 'ar';
-    String t(String en, String arText) => ar ? arText : en;
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: Text(t('Verification', 'التحقق'))),
+      appBar: AppBar(title: Text('otp_title'.tr())),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            Icon(Icons.sms_outlined, size: 56, color: theme.colorScheme.primary),
+            Icon(
+              Icons.sms_outlined,
+              size: 56,
+              color: theme.colorScheme.primary,
+            ),
             const SizedBox(height: 20),
             Text(
-              t('Enter the 6-digit code', 'أدخل الرمز المكوّن من 6 أرقام'),
+              'otp_enter_code'.tr(),
               textAlign: TextAlign.center,
               style: theme.textTheme.titleLarge,
             ),
@@ -82,7 +85,7 @@ class _OtpPageState extends State<OtpPage> {
             ),
             const SizedBox(height: 12),
             Text(
-              t('Demo code: $_code', 'رمز تجريبي: $_code'),
+              'otp_demo_code'.tr(namedArgs: {'code': _code}),
               textAlign: TextAlign.center,
               style: TextStyle(color: theme.colorScheme.primary),
             ),
@@ -98,21 +101,21 @@ class _OtpPageState extends State<OtpPage> {
               style: const TextStyle(fontSize: 26, letterSpacing: 12),
               decoration: InputDecoration(
                 counterText: '',
-                errorText: _wrong ? t('Wrong code', 'الرمز غير صحيح') : null,
+                errorText: _wrong ? 'otp_wrong_code'.tr() : null,
               ),
               onChanged: (_) => setState(() => _wrong = false),
             ),
             const SizedBox(height: 24),
             ElevatedButton(
               onPressed: _controller.text.length == 6 ? _verify : null,
-              child: Text(t('Verify', 'تحقق')),
+              child: Text('otp_verify'.tr()),
             ),
             TextButton(
               onPressed: _seconds == 0 ? () => setState(_sendCode) : null,
               child: Text(
                 _seconds == 0
-                    ? t('Resend code', 'إعادة إرسال الرمز')
-                    : t('Resend in ${_seconds}s', 'إعادة الإرسال بعد $_seconds ث'),
+                    ? 'otp_resend_code'.tr()
+                    : 'otp_resend_in'.tr(namedArgs: {'seconds': '$_seconds'}),
               ),
             ),
           ],

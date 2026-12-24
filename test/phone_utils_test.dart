@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:user_eqraa/core/phone_utils.dart';
+import 'package:user_eqraa/core/helpers/phone_utils.dart';
 
 void main() {
   test('converts Syrian local numbers to the API format', () {

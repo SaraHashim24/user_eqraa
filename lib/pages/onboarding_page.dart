@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:user_eqraa/core/app_strings.dart';
-import 'package:user_eqraa/core/app_theme.dart';
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:user_eqraa/core/resources/app_colors.dart';
 import 'package:user_eqraa/models/onboarding_model.dart';
 import 'package:user_eqraa/pages/create_account_page.dart';
 import 'package:user_eqraa/pages/login_page.dart';
@@ -71,23 +71,23 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   ),
                   const SizedBox(width: 10),
                   Text(
-                    context.tr('brand'),
+                    'brand'.tr(),
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      color: AppTheme.primary,
+                      color: AppColors.primary,
                     ),
                   ),
                   const Spacer(),
                   TextButton(
                     onPressed: _openRegistration,
-                    child: Text(context.tr('skip')),
+                    child: Text('skip'.tr()),
                   ),
                 ],
               ),
               const SizedBox(height: 18),
               Text(
-                context.tr('onboarding_title'),
+                'onboarding_title'.tr(),
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.headlineSmall
                     ?.copyWith(fontWeight: FontWeight.w700),
@@ -114,27 +114,28 @@ class _OnboardingPageState extends State<OnboardingPage> {
                           ),
                         ),
                         const SizedBox(height: 24),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: List.generate(
-                            onboardingList.length,
-                            (dotIndex) => AnimatedContainer(
-                              duration: const Duration(milliseconds: 200),
-                              margin: const EdgeInsets.symmetric(horizontal: 4),
-                              width: _currentIndex == dotIndex ? 24 : 8,
-                              height: 8,
-                              decoration: BoxDecoration(
-                                color: _currentIndex == dotIndex
-                                    ? AppTheme.primary
-                                    : colors.outlineVariant,
-                                borderRadius: BorderRadius.circular(8),
+                         Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: List.generate(
+                              onboardingList.length,
+                              (dotIndex) => AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                margin: const EdgeInsets.symmetric(horizontal: 4),
+                                width: _currentIndex == dotIndex ? 24 : 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: _currentIndex == dotIndex
+                                      ? AppColors.primary
+                                      : colors.outlineVariant,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
                               ),
                             ),
                           ),
-                        ),
+                        
                         const SizedBox(height: 18),
                         Text(
-                          context.tr(item.descriptionKey),
+                          item.descriptionKey.tr(),
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.bodyLarge
                               ?.copyWith(
@@ -154,7 +155,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 child: ElevatedButton(
                   onPressed: _next,
                   child: Text(
-                    _isLast ? context.tr('get_started') : context.tr('next'),
+                    _isLast ? 'get_started'.tr() : 'next'.tr(),
                   ),
                 ),
               ),
@@ -163,12 +164,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
-                    context.tr('already_account'),
+                    'already_account'.tr(),
                     style: TextStyle(color: colors.onSurfaceVariant),
                   ),
                   TextButton(
                     onPressed: _openLogin,
-                    child: Text(context.tr('login')),
+                    child: Text('login'.tr()),
                   ),
                 ],
               ),

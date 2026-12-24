@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:user_eqraa/core/app_theme.dart';
+import 'package:user_eqraa/core/resources/app_theme.dart';
 import 'package:user_eqraa/pages/profile_page.dart';
 import 'package:user_eqraa/providers/app_settings_provider.dart';
 import 'package:user_eqraa/providers/auth_provider.dart';
+
+import 'helpers/localized_app.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -20,6 +21,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     SharedPreferences.setMockInitialValues({});
     final preferences = await SharedPreferences.getInstance();
+    await initializeTestLocalization();
     final auth = AuthProvider(preferences);
     await auth.register(
       name: 'Sara',
@@ -61,6 +63,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     SharedPreferences.setMockInitialValues({});
     final preferences = await SharedPreferences.getInstance();
+    await initializeTestLocalization();
     final auth = AuthProvider(preferences);
     await auth.register(
       name: 'Sara',
@@ -90,22 +93,14 @@ Future<void> _pumpProfilePage({
   required Locale locale,
 }) async {
   await tester.pumpWidget(
-    MultiProvider(
+    localizedTestApp(
+      home: const ProfilePage(),
+      locale: locale,
+      theme: AppTheme.light,
       providers: [
         ChangeNotifierProvider(create: (_) => AppSettingsProvider(preferences)),
         ChangeNotifierProvider.value(value: auth),
       ],
-      child: MaterialApp(
-        locale: locale,
-        supportedLocales: const [Locale('en'), Locale('ar')],
-        localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        theme: AppTheme.light,
-        home: const ProfilePage(),
-      ),
     ),
   );
   await tester.pumpAndSettle();

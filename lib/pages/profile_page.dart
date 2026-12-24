@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:user_eqraa/core/app_strings.dart';
-import 'package:user_eqraa/core/app_theme.dart';
+import 'package:user_eqraa/core/resources/app_colors.dart';
 import 'package:user_eqraa/models/user_profile.dart';
 import 'package:user_eqraa/pages/onboarding_page.dart';
 import 'package:user_eqraa/providers/app_settings_provider.dart';
@@ -50,16 +50,16 @@ class _ProfilePageState extends State<ProfilePage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(context.tr('logout')),
-        content: Text(context.tr('logout_confirm')),
+        title: Text('logout'.tr()),
+        content: Text('logout_confirm'.tr()),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(context.tr('cancel')),
+            child: Text('cancel'.tr()),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(context.tr('logout')),
+            child: Text('logout'.tr()),
           ),
         ],
       ),
@@ -86,11 +86,11 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _changeLanguage(String code) async {
     try {
-      await context.read<AppSettingsProvider>().setLanguage(code);
+      await context.setLocale(Locale(code));
     } on StateError {
-      if (mounted) _showMessage(context.tr('settings_failed'));
+      if (mounted) _showMessage('settings_failed'.tr());
     } on ArgumentError {
-      if (mounted) _showMessage(context.tr('settings_failed'));
+      if (mounted) _showMessage('settings_failed'.tr());
     }
   }
 
@@ -98,9 +98,9 @@ class _ProfilePageState extends State<ProfilePage> {
     try {
       await context.read<AppSettingsProvider>().setDarkMode(enabled);
     } on StateError {
-      if (mounted) _showMessage(context.tr('settings_failed'));
+      if (mounted) _showMessage('settings_failed'.tr());
     } on ArgumentError {
-      if (mounted) _showMessage(context.tr('settings_failed'));
+      if (mounted) _showMessage('settings_failed'.tr());
     }
   }
 
@@ -108,9 +108,9 @@ class _ProfilePageState extends State<ProfilePage> {
     try {
       await context.read<AppSettingsProvider>().setReturnReminders(enabled);
     } on StateError {
-      if (mounted) _showMessage(context.tr('settings_failed'));
+      if (mounted) _showMessage('settings_failed'.tr());
     } on ArgumentError {
-      if (mounted) _showMessage(context.tr('settings_failed'));
+      if (mounted) _showMessage('settings_failed'.tr());
     }
   }
 
@@ -121,7 +121,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final user = auth.user;
 
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('profile_title'))),
+      appBar: AppBar(title: Text('profile_title'.tr())),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
@@ -132,7 +132,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 children: [
                   CircleAvatar(
                     radius: 28,
-                    backgroundColor: AppTheme.primary,
+                    backgroundColor: AppColors.primary,
                     child: Text(
                       user?.name.isNotEmpty == true
                           ? user!.name.substring(0, 1).toUpperCase()
@@ -169,7 +169,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                   ),
                   IconButton(
-                    tooltip: context.tr('edit'),
+                    tooltip: 'edit'.tr(),
                     onPressed: user == null ? null : () => _updateProfile(user),
                     icon: const Icon(Icons.edit_outlined),
                   ),
@@ -200,13 +200,13 @@ class _ProfilePageState extends State<ProfilePage> {
             children: [
               _settingsTile(
                 icon: Icons.history,
-                title: context.tr('history'),
+                title: 'history'.tr(),
                 onTap: widget.onOpenHistory,
               ),
               const Divider(indent: 56),
               _settingsTile(
                 icon: Icons.favorite_border,
-                title: context.tr('favorite_books'),
+                title: 'favorite_books'.tr(),
                 onTap: widget.onOpenFavorites,
               ),
             ],
@@ -225,12 +225,9 @@ class _ProfilePageState extends State<ProfilePage> {
                       final label = Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.translate, color: AppTheme.primary),
+                          const Icon(Icons.translate, color: AppColors.primary),
                           const SizedBox(width: 14),
-                          Text(
-                            context.tr('app_language'),
-                            textAlign: TextAlign.start,
-                          ),
+                          Text('app_language'.tr(), textAlign: TextAlign.start),
                         ],
                       );
                       final selector = SegmentedButton<String>(
@@ -239,7 +236,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           ButtonSegment(value: 'ar', label: Text('العربية')),
                           ButtonSegment(value: 'en', label: Text('English')),
                         ],
-                        selected: {settings.locale.languageCode},
+                        selected: {context.locale.languageCode},
                         onSelectionChanged: (selection) {
                           _changeLanguage(selection.first);
                         },
@@ -264,11 +261,11 @@ class _ProfilePageState extends State<ProfilePage> {
 
                       return Row(
                         children: [
-                          const Icon(Icons.translate, color: AppTheme.primary),
+                          const Icon(Icons.translate, color: AppColors.primary),
                           const SizedBox(width: 14),
                           Expanded(
                             child: Text(
-                              context.tr('app_language'),
+                              'app_language'.tr(),
                               textAlign: TextAlign.start,
                             ),
                           ),
@@ -281,14 +278,14 @@ class _ProfilePageState extends State<ProfilePage> {
                 const Divider(indent: 56),
                 SwitchListTile(
                   secondary: const Icon(Icons.dark_mode_outlined),
-                  title: Text(context.tr('dark_theme')),
+                  title: Text('dark_theme'.tr()),
                   value: settings.isDarkMode,
                   onChanged: _changeTheme,
                 ),
                 const Divider(indent: 56),
                 SwitchListTile(
                   secondary: const Icon(Icons.notifications_active_outlined),
-                  title: Text(context.tr('return_reminders')),
+                  title: Text('return_reminders'.tr()),
                   value: settings.returnReminders,
                   onChanged: _changeReminders,
                 ),
@@ -301,7 +298,7 @@ class _ProfilePageState extends State<ProfilePage> {
             child: OutlinedButton.icon(
               onPressed: auth.isLoading ? null : _logout,
               icon: const Icon(Icons.logout),
-              label: Text(context.tr('logout')),
+              label: Text('logout'.tr()),
               style: OutlinedButton.styleFrom(
                 foregroundColor: colors.error,
                 side: BorderSide(color: colors.error.withValues(alpha: 0.35)),
@@ -326,7 +323,7 @@ class _ProfilePageState extends State<ProfilePage> {
     VoidCallback? onTap,
   }) {
     return ListTile(
-      leading: Icon(icon, color: AppTheme.primary),
+      leading: Icon(icon, color: AppColors.primary),
       title: Text(title),
       trailing: const Icon(Icons.chevron_right),
       onTap: onTap,
@@ -385,7 +382,7 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(context.tr('edit_profile')),
+      title: Text('edit_profile'.tr()),
       content: Form(
         key: _formKey,
         child: Column(
@@ -395,10 +392,9 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
               controller: _nameController,
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.next,
-              decoration: InputDecoration(labelText: context.tr('name')),
-              validator: (value) => (value ?? '').trim().isEmpty
-                  ? context.tr('name_required')
-                  : null,
+              decoration: InputDecoration(labelText: 'name'.tr()),
+              validator: (value) =>
+                  (value ?? '').trim().isEmpty ? 'name_required'.tr() : null,
             ),
             const SizedBox(height: 12),
             TextFormField(
@@ -408,24 +404,21 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'[0-9+().\s-]')),
               ],
-              decoration: InputDecoration(labelText: context.tr('phone')),
+              decoration: InputDecoration(labelText: 'phone'.tr()),
               validator: _validatePhone,
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _addressController,
               textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(labelText: context.tr('address')),
-              validator: (value) => (value ?? '').trim().isEmpty
-                  ? context.tr('address_required')
-                  : null,
+              decoration: InputDecoration(labelText: 'address'.tr()),
+              validator: (value) =>
+                  (value ?? '').trim().isEmpty ? 'address_required'.tr() : null,
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _paymentController,
-              decoration: InputDecoration(
-                labelText: context.tr('payment_info'),
-              ),
+              decoration: InputDecoration(labelText: 'payment_info'.tr()),
             ),
           ],
         ),
@@ -433,9 +426,9 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: Text(context.tr('cancel')),
+          child: Text('cancel'.tr()),
         ),
-        FilledButton(onPressed: _save, child: Text(context.tr('save'))),
+        FilledButton(onPressed: _save, child: Text('save'.tr())),
       ],
     );
   }
@@ -455,12 +448,12 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
 
   String? _validatePhone(String? value) {
     final phone = (value ?? '').trim();
-    if (phone.isEmpty) return context.tr('phone_required');
+    if (phone.isEmpty) return 'phone_required'.tr();
     final digits = phone.replaceAll(RegExp(r'\D'), '');
     if (digits.length < 7 ||
         digits.length > 15 ||
         !RegExp(r'^\+?[0-9][0-9().\s-]*$').hasMatch(phone)) {
-      return context.tr('phone_invalid');
+      return 'phone_invalid'.tr();
     }
     return null;
   }

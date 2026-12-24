@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:provider/provider.dart';
-import 'package:user_eqraa/core/app_strings.dart';
-import 'package:user_eqraa/core/app_theme.dart';
+import 'package:user_eqraa/core/resources/app_colors.dart';
 import 'package:user_eqraa/pages/profile_page.dart';
 import 'package:user_eqraa/providers/auth_provider.dart';
 
@@ -18,11 +18,11 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     final labels = [
-      context.tr('home'),
-      context.tr('explore'),
-      context.tr('orders'),
-      context.tr('favorites'),
-      context.tr('account'),
+      'home'.tr(),
+      'explore'.tr(),
+      'orders'.tr(),
+      'favorites'.tr(),
+      'account'.tr(),
     ];
     final pages = <Widget>[
       _HomeContent(
@@ -77,8 +77,14 @@ class _HomePageState extends State<HomePage> {
 
 // بيانات تجريبية إلى حين ربط الـ API
 class _Book {
-  const _Book(this.title, this.author, this.category, this.price, this.color,
-      {this.available = true});
+  const _Book(
+    this.title,
+    this.author,
+    this.category,
+    this.price,
+    this.color, {
+    this.available = true,
+  });
 
   final String title, author, category;
   final int price;
@@ -87,18 +93,62 @@ class _Book {
 }
 
 const _featured = [
-  _Book('Tales of the Oasis', 'Dr. Tariq Al-Mansoor', 'Literature', 15, Color(0xff245C4A)),
-  _Book('Houses of Damascus', 'Lina Haddad', 'Architecture', 22, Color(0xff8A6D4B)),
+  _Book(
+    'Tales of the Oasis',
+    'Dr. Tariq Al-Mansoor',
+    'Literature',
+    15,
+    AppColors.literatureBook,
+  ),
+  _Book(
+    'Houses of Damascus',
+    'Lina Haddad',
+    'Architecture',
+    22,
+    AppColors.architectureBook,
+  ),
 ];
 const _popular = [
-  _Book('Botanical Atlas', 'Dr. Noura Al-Salem', 'Science', 18, Color(0xff7D8F6A)),
-  _Book('Star Orbits', 'Kareem Al-Hassan', 'Astronomy', 20, Color(0xff2E3440), available: false),
+  _Book(
+    'Botanical Atlas',
+    'Dr. Noura Al-Salem',
+    'Science',
+    18,
+    AppColors.scienceBook,
+  ),
+  _Book(
+    'Star Orbits',
+    'Kareem Al-Hassan',
+    'Astronomy',
+    20,
+    AppColors.astronomyBook,
+    available: false,
+  ),
 ];
 const _recent = [
-  _Book('Modern Ceramic Craft', 'Salma Al-Dosari', 'Arts', 14, Color(0xffA9856A)),
-  _Book('History of Type & Print', 'Waleed Al-Zahrani', 'Design', 16, Color(0xff5F7C78)),
+  _Book(
+    'Modern Ceramic Craft',
+    'Salma Al-Dosari',
+    'Arts',
+    14,
+    AppColors.artsBook,
+  ),
+  _Book(
+    'History of Type & Print',
+    'Waleed Al-Zahrani',
+    'Design',
+    16,
+    AppColors.designBook,
+  ),
 ];
-const _categories = ['All Books', 'Literature', 'Architecture', 'Science', 'Arts', 'Design'];
+const _categories = [
+  'All Books',
+  'Literature',
+  'Architecture',
+  'Science',
+  'Arts',
+  'Design',
+];
 
 class _HomeContent extends StatefulWidget {
   const _HomeContent({required this.onBrowse, required this.onRequests});
@@ -115,11 +165,13 @@ class _HomeContentState extends State<_HomeContent> {
   final Set<String> _favorites = {'Tales of the Oasis', 'Star Orbits'};
 
   List<_Book> _filter(List<_Book> books) => books
-      .where((b) =>
-          (_category == 'All Books' || b.category == _category) &&
-          '${b.title} ${b.author} ${b.category}'
-              .toLowerCase()
-              .contains(_query.trim().toLowerCase()))
+      .where(
+        (b) =>
+            (_category == 'All Books' || b.category == _category) &&
+            '${b.title} ${b.author} ${b.category}'.toLowerCase().contains(
+              _query.trim().toLowerCase(),
+            ),
+      )
       .toList();
 
   @override
@@ -139,39 +191,53 @@ class _HomeContentState extends State<_HomeContent> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Row(children: [
-              ClipOval(
-                child: Image.asset('assets/images/logo.jpg',
-                    width: 44, height: 44, fit: BoxFit.cover),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Eqraa Library',
-                        style: TextStyle(fontSize: 12, color: muted)),
-                    Text(
-                      name.isEmpty ? greeting : '$greeting, $name',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
-                    ),
-                  ],
+            Row(
+              children: [
+                ClipOval(
+                  child: Image.asset(
+                    'assets/images/logo.jpg',
+                    width: 44,
+                    height: 44,
+                    fit: BoxFit.cover,
+                  ),
                 ),
-              ),
-              IconButton.outlined(
-                onPressed: widget.onRequests,
-                icon: const Badge(
-                    label: Text('2'), child: Icon(Icons.shopping_bag_outlined)),
-              ),
-              const SizedBox(width: 4),
-              IconButton.outlined(
-                onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('No new notifications'))),
-                icon: const Badge(child: Icon(Icons.notifications_none)),
-              ),
-            ]),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Eqraa Library',
+                        style: TextStyle(fontSize: 12, color: muted),
+                      ),
+                      Text(
+                        name.isEmpty ? greeting : '$greeting, $name',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton.outlined(
+                  onPressed: widget.onRequests,
+                  icon: const Badge(
+                    label: Text('2'),
+                    child: Icon(Icons.shopping_bag_outlined),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                IconButton.outlined(
+                  onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('No new notifications')),
+                  ),
+                  icon: const Badge(child: Icon(Icons.notifications_none)),
+                ),
+              ],
+            ),
             const SizedBox(height: 14),
             TextField(
               onChanged: (value) => setState(() => _query = value),
@@ -184,22 +250,25 @@ class _HomeContentState extends State<_HomeContent> {
             _header('Browse Categories', 'See All'),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              child: Row(children: [
-                for (final c in _categories)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(c),
-                      selected: _category == c,
-                      showCheckmark: false,
-                      shape: const StadiumBorder(),
-                      selectedColor: AppTheme.primary,
-                      labelStyle: TextStyle(
-                          color: _category == c ? Colors.white : null),
-                      onSelected: (_) => setState(() => _category = c),
+              child: Row(
+                children: [
+                  for (final c in _categories)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(c),
+                        selected: _category == c,
+                        showCheckmark: false,
+                        shape: const StadiumBorder(),
+                        selectedColor: AppColors.primary,
+                        labelStyle: TextStyle(
+                          color: _category == c ? Colors.white : null,
+                        ),
+                        onSelected: (_) => setState(() => _category = c),
+                      ),
                     ),
-                  ),
-              ]),
+                ],
+              ),
             ),
             if (featured.isEmpty && popular.isEmpty && recent.isEmpty)
               const Padding(
@@ -210,10 +279,12 @@ class _HomeContentState extends State<_HomeContent> {
               _header('Featured Books', 'Curated Picks'),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                child: Row(children: [
-                  for (final book in featured)
-                    SizedBox(width: 290, child: _wideCard(book)),
-                ]),
+                child: Row(
+                  children: [
+                    for (final book in featured)
+                      SizedBox(width: 290, child: _wideCard(book)),
+                  ],
+                ),
               ),
             ],
             if (popular.isNotEmpty) ...[
@@ -241,118 +312,148 @@ class _HomeContentState extends State<_HomeContent> {
   }
 
   Widget _header(String title, String action) => Padding(
-        padding: const EdgeInsets.only(top: 14, bottom: 6),
-        child: Row(children: [
-          Expanded(
-            child: Text(title,
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+    padding: const EdgeInsets.only(top: 14, bottom: 6),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
           ),
-          TextButton(onPressed: widget.onBrowse, child: Text(action)),
-        ]),
-      );
+        ),
+        TextButton(onPressed: widget.onBrowse, child: Text(action)),
+      ],
+    ),
+  );
 
   // غلاف مؤقت: استبدله بـ Image.asset أو Image.network لاحقًا
   Widget _cover(_Book book, double width, double height) => Container(
-        width: width,
-        height: height,
-        padding: const EdgeInsets.all(6),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-            color: book.color, borderRadius: BorderRadius.circular(8)),
-        child: Text(book.title,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.white, fontSize: 11)),
-      );
+    width: width,
+    height: height,
+    padding: const EdgeInsets.all(6),
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: book.color,
+      borderRadius: BorderRadius.circular(8),
+    ),
+    child: Text(
+      book.title,
+      textAlign: TextAlign.center,
+      style: const TextStyle(color: Colors.white, fontSize: 11),
+    ),
+  );
 
   Widget _heart(_Book book) {
     final liked = _favorites.contains(book.title);
     return IconButton.filledTonal(
       visualDensity: VisualDensity.compact,
-      onPressed: () => setState(() => liked
-          ? _favorites.remove(book.title)
-          : _favorites.add(book.title)),
-      icon: Icon(liked ? Icons.favorite : Icons.favorite_border,
-          size: 18, color: AppTheme.primary),
+      onPressed: () => setState(
+        () =>
+            liked ? _favorites.remove(book.title) : _favorites.add(book.title),
+      ),
+      icon: Icon(
+        liked ? Icons.favorite : Icons.favorite_border,
+        size: 18,
+        color: AppColors.primary,
+      ),
     );
   }
 
-  Widget _priceRow(_Book book) => Row(children: [
-        Expanded(child: Text('${book.price} SAR')),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-          decoration: BoxDecoration(
-            color: book.available ? const Color(0xffD6F5E3) : const Color(0xffFDE0DC),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Text(
-            book.available ? 'Available' : 'Borrowed',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: book.available ? const Color(0xff146C43) : const Color(0xffB42318),
-            ),
+  Widget _priceRow(_Book book) => Row(
+    children: [
+      Expanded(child: Text('${book.price} SAR')),
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(
+          color: book.available
+              ? AppColors.availableBackground
+              : AppColors.borrowedBackground,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(
+          book.available ? 'Available' : 'Borrowed',
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: book.available
+                ? AppColors.availableForeground
+                : AppColors.borrowedForeground,
           ),
         ),
-      ]);
+      ),
+    ],
+  );
 
   Widget _info(_Book book) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(book.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w700)),
-          Text(book.author,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12)),
-          const SizedBox(height: 8),
-          _priceRow(book),
-        ],
-      );
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        book.title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontWeight: FontWeight.w700),
+      ),
+      Text(
+        book.author,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 12),
+      ),
+      const SizedBox(height: 8),
+      _priceRow(book),
+    ],
+  );
 
   Widget _wideCard(_Book book) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Row(children: [
-            _cover(book, 60, 90),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(children: [
+    child: Padding(
+      padding: const EdgeInsets.all(10),
+      child: Row(
+        children: [
+          _cover(book, 60, 90),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
                     Expanded(
-                      child: Text(book.category,
-                          style: const TextStyle(fontSize: 11)),
+                      child: Text(
+                        book.category,
+                        style: const TextStyle(fontSize: 11),
+                      ),
                     ),
                     _heart(book),
-                  ]),
-                  _info(book),
-                ],
-              ),
+                  ],
+                ),
+                _info(book),
+              ],
             ),
-          ]),
-        ),
-      );
+          ),
+        ],
+      ),
+    ),
+  );
 
   Widget _gridCard(_Book book) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    child: Padding(
+      padding: const EdgeInsets.all(8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Stack(
             children: [
-              Stack(children: [
-                _cover(book, double.infinity, 150),
-                Positioned(top: 2, right: 2, child: _heart(book)),
-              ]),
-              const SizedBox(height: 8),
-              Text(book.category, style: const TextStyle(fontSize: 11)),
-              _info(book),
+              _cover(book, double.infinity, 150),
+              Positioned(top: 2, right: 2, child: _heart(book)),
             ],
           ),
-        ),
-      );
+          const SizedBox(height: 8),
+          Text(book.category, style: const TextStyle(fontSize: 11)),
+          _info(book),
+        ],
+      ),
+    ),
+  );
 }
 
 class _EmptySection extends StatelessWidget {
@@ -378,7 +479,7 @@ class _EmptySection extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               Text(
-                context.tr('feature_not_connected'),
+                'feature_not_connected'.tr(),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: colors.onSurfaceVariant),
               ),

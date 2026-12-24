@@ -1,12 +1,11 @@
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:user_eqraa/core/app_strings.dart';
-import 'package:user_eqraa/core/phone_utils.dart';
+import 'package:user_eqraa/core/helpers/phone_utils.dart';
 import 'package:user_eqraa/pages/create_account_page.dart';
 import 'package:user_eqraa/pages/home_page.dart';
-import 'package:user_eqraa/pages/otp_page.dart';
 import 'package:user_eqraa/providers/auth_provider.dart';
 
 class LoginPage extends StatefulWidget {
@@ -25,8 +24,10 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   late final TextEditingController _phoneController;
+  final _passwordController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
   late String _dialCode;
+  bool _obscurePassword = true;
 
   @override
   void initState() {
@@ -34,11 +35,13 @@ class _LoginPageState extends State<LoginPage> {
     _dialCode = widget.initialDialCode;
     _phoneController = TextEditingController(text: widget.initialDigits)
       ..addListener(_onInputChanged);
+    _passwordController.addListener(_onInputChanged);
   }
 
   @override
   void dispose() {
     _phoneController.dispose();
+    _passwordController.dispose();
     super.dispose();
   }
 
@@ -46,38 +49,20 @@ class _LoginPageState extends State<LoginPage> {
 
   String? _validatePhone(String? value) {
     final digits = (value ?? '').trim();
-    if (digits.isEmpty) return context.tr('phone_required');
+    if (digits.isEmpty) return 'phone_required'.tr();
     final valid = _dialCode == '+963'
         ? RegExp(r'^9\d{8}$').hasMatch(digits)
         : RegExp(r'^\d{7,12}$').hasMatch(digits);
-    return valid ? null : context.tr('phone_invalid');
+    return valid ? null : 'phone_invalid'.tr();
   }
 
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
     final auth = context.read<AuthProvider>();
     final phone = phoneForApi(_dialCode, _phoneController.text);
-    if (!auth.accountExists(phone)) {
-      final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            isArabic
-                ? 'لا يوجد حساب بهذا الرقم. أنشئ حسابًا جديدًا.'
-                : 'No account with this number. Create one first.',
-          ),
-        ),
-      );
-      return;
-    }
-    final verified = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(builder: (_) => OtpPage(phone: phone)),
-    );
-    if (verified != true || !mounted) return;
     final success = await auth.login(
       phone: phone,
-      displayName: context.tr('demo_reader'),
+      password: _passwordController.text,
     );
     if (!mounted) return;
     if (success) {
@@ -87,9 +72,14 @@ class _LoginPageState extends State<LoginPage> {
         (_) => false,
       );
     } else {
+      final errorMessage = auth.errorMessage;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(auth.errorMessage ?? context.tr('login_failed')),
+          content: Text(
+            errorMessage == AuthProvider.invalidCredentialsMessage
+                ? 'credentials_invalid'.tr()
+                : errorMessage ?? 'login_failed'.tr(),
+          ),
         ),
       );
     }
@@ -99,11 +89,10 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final colors = Theme.of(context).colorScheme;
-    final locale = Localizations.localeOf(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(context.tr('login')),
+        title: Text('login'.tr()),
         leading: IconButton(
           onPressed: () => Navigator.maybePop(context),
           icon: const Icon(Icons.arrow_back_rounded),
@@ -129,23 +118,23 @@ class _LoginPageState extends State<LoginPage> {
               ),
               const SizedBox(height: 24),
               Text(
-                context.tr('welcome_back'),
+                'welcome_back'.tr(),
                 style: Theme.of(context).textTheme.headlineSmall
                     ?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 8),
               Text(
-                context.tr('login_subtitle'),
+                'login_subtitle'.tr(),
                 style: TextStyle(color: colors.onSurfaceVariant, height: 1.5),
               ),
               const SizedBox(height: 10),
               Text(
-                context.tr('offline_demo_note'),
+                'offline_demo_note'.tr(),
                 style: Theme.of(context).textTheme.bodySmall
                     ?.copyWith(color: colors.primary),
               ),
               const SizedBox(height: 28),
-              _label(context, context.tr('phone')),
+              _label(context, 'phone'.tr()),
               Directionality(
                 textDirection: TextDirection.ltr,
                 child: Row(
@@ -168,9 +157,7 @@ class _LoginPageState extends State<LoginPage> {
                         favorite: const ['SY', 'SA', 'AE', 'JO'],
                         dialogTextStyle: TextStyle(color: colors.onSurface),
                         searchDecoration: InputDecoration(
-                          hintText: locale.languageCode == 'ar'
-                              ? 'ابحث عن الدولة'
-                              : 'Search country',
+                          hintText: 'search_country'.tr(),
                         ),
                       ),
                     ),
@@ -180,25 +167,53 @@ class _LoginPageState extends State<LoginPage> {
                         controller: _phoneController,
                         keyboardType: TextInputType.phone,
                         textDirection: TextDirection.ltr,
+                        textInputAction: TextInputAction.next,
                         inputFormatters: [
                           FilteringTextInputFormatter.digitsOnly,
                         ],
                         maxLength: 12,
                         decoration: InputDecoration(
-                          hintText: context.tr('phone_hint'),
+                          hintText: 'phone_hint'.tr(),
                           counterText: '',
                         ),
                         validator: _validatePhone,
-                        onFieldSubmitted: (_) => _login(),
+                        onFieldSubmitted: (_) =>
+                            FocusScope.of(context).nextFocus(),
                       ),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(height: 16),
+              _label(context, 'password'.tr()),
+              TextFormField(
+                controller: _passwordController,
+                obscureText: _obscurePassword,
+                textInputAction: TextInputAction.done,
+                maxLength: 64,
+                decoration: InputDecoration(
+                  hintText: 'password_hint'.tr(),
+                  counterText: '',
+                  suffixIcon: IconButton(
+                    onPressed: () =>
+                        setState(() => _obscurePassword = !_obscurePassword),
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                  ),
+                ),
+                validator: (value) =>
+                    (value ?? '').isEmpty ? 'password_required'.tr() : null,
+                onFieldSubmitted: (_) => _login(),
+              ),
               const SizedBox(height: 24),
               ElevatedButton(
                 onPressed:
-                    !auth.isLoading && _phoneController.text.isNotEmpty
+                    !auth.isLoading &&
+                        _phoneController.text.isNotEmpty &&
+                        _passwordController.text.isNotEmpty
                     ? _login
                     : null,
                 child: auth.isLoading
@@ -209,7 +224,7 @@ class _LoginPageState extends State<LoginPage> {
                           color: Colors.white,
                         ),
                       )
-                    : Text(context.tr('send_code')),
+                    : Text('login'.tr()),
               ),
               const SizedBox(height: 12),
               Wrap(
@@ -217,7 +232,7 @@ class _LoginPageState extends State<LoginPage> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
-                    context.tr('new_user'),
+                    'new_user'.tr(),
                     style: TextStyle(color: colors.onSurfaceVariant),
                   ),
                   TextButton(
@@ -227,7 +242,7 @@ class _LoginPageState extends State<LoginPage> {
                         builder: (_) => const CreateAccountPage(),
                       ),
                     ),
-                    child: Text(context.tr('create_account_link')),
+                    child: Text('create_account_link'.tr()),
                   ),
                 ],
               ),
