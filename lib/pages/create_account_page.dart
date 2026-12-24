@@ -146,12 +146,6 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
               'register_subtitle'.tr(),
               style: TextStyle(color: colors.onSurfaceVariant),
             ),
-            const SizedBox(height: 8),
-            Text(
-              'offline_demo_note'.tr(),
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: colors.primary),
-            ),
             const SizedBox(height: 24),
             _label(context, 'name'.tr()),
             TextFormField(

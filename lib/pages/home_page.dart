@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:provider/provider.dart';
 import 'package:user_eqraa/core/resources/app_colors.dart';
+import 'package:user_eqraa/models/library_notification.dart';
 import 'package:user_eqraa/pages/profile_page.dart';
 import 'package:user_eqraa/providers/auth_provider.dart';
+import 'package:user_eqraa/services/api_service.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -231,9 +233,7 @@ class _HomeContentState extends State<_HomeContent> {
                 ),
                 const SizedBox(width: 4),
                 IconButton.outlined(
-                  onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('No new notifications')),
-                  ),
+                  onPressed: _showNotifications,
                   icon: const Badge(child: Icon(Icons.notifications_none)),
                 ),
               ],
@@ -310,6 +310,11 @@ class _HomeContentState extends State<_HomeContent> {
       ),
     );
   }
+
+  Future<void> _showNotifications() => showDialog<void>(
+    context: context,
+    builder: (_) => const _NotificationsDialog(),
+  );
 
   Widget _header(String title, String action) => Padding(
     padding: const EdgeInsets.only(top: 14, bottom: 6),
@@ -487,6 +492,147 @@ class _EmptySection extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _NotificationsDialog extends StatefulWidget {
+  const _NotificationsDialog();
+
+  @override
+  State<_NotificationsDialog> createState() => _NotificationsDialogState();
+}
+
+class _NotificationsDialogState extends State<_NotificationsDialog> {
+  late Future<List<LibraryNotification>> _notifications;
+  String? _actionError;
+
+  @override
+  void initState() {
+    super.initState();
+    _notifications = context.read<AuthProvider>().getNotifications();
+  }
+
+  void _reload() {
+    setState(() {
+      _actionError = null;
+      _notifications = context.read<AuthProvider>().getNotifications();
+    });
+  }
+
+  Future<void> _perform(Future<void> Function() action) async {
+    try {
+      await action();
+      if (mounted) _reload();
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _actionError = error.message);
+    } on StateError catch (error) {
+      if (mounted) setState(() => _actionError = error.message.toString());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.read<AuthProvider>();
+    return AlertDialog(
+      title: Row(
+        children: [
+          Expanded(child: Text('notifications'.tr())),
+          IconButton(
+            tooltip: 'mark_all_read'.tr(),
+            onPressed: () => _perform(auth.markAllNotificationsRead),
+            icon: const Icon(Icons.done_all),
+          ),
+        ],
+      ),
+      content: SizedBox(
+        width: 420,
+        height: 360,
+        child: Column(
+          children: [
+            if (_actionError != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  _actionError!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
+            Expanded(
+              child: FutureBuilder<List<LibraryNotification>>(
+                future: _notifications,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState != ConnectionState.done) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  if (snapshot.hasError) {
+                    final message = snapshot.error is ApiException
+                        ? (snapshot.error as ApiException).message
+                        : 'notifications_failed'.tr();
+                    return Center(
+                      child: Text(message, textAlign: TextAlign.center),
+                    );
+                  }
+                  final notifications = snapshot.data!;
+                  if (notifications.isEmpty) {
+                    return Center(child: Text('notifications_empty'.tr()));
+                  }
+                  return ListView.separated(
+                    itemCount: notifications.length,
+                    separatorBuilder: (_, _) => const Divider(height: 1),
+                    itemBuilder: (context, index) {
+                      final notification = notifications[index];
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          notification.isRead
+                              ? Icons.notifications_none
+                              : Icons.notifications_active,
+                        ),
+                        title: Text(notification.message),
+                        onTap: notification.isRead
+                            ? null
+                            : () => _perform(
+                                () =>
+                                    auth.markNotificationRead(notification.id),
+                              ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (!notification.isRead)
+                              IconButton(
+                                tooltip: 'mark_read'.tr(),
+                                onPressed: () => _perform(
+                                  () => auth.markNotificationRead(
+                                    notification.id,
+                                  ),
+                                ),
+                                icon: const Icon(Icons.done),
+                              ),
+                            IconButton(
+                              tooltip: 'delete_notification'.tr(),
+                              onPressed: () => _perform(
+                                () => auth.deleteNotification(notification.id),
+                              ),
+                              icon: const Icon(Icons.delete_outline),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text('ok'.tr()),
+        ),
+      ],
     );
   }
 }

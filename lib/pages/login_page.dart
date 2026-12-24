@@ -127,12 +127,6 @@ class _LoginPageState extends State<LoginPage> {
                 'login_subtitle'.tr(),
                 style: TextStyle(color: colors.onSurfaceVariant, height: 1.5),
               ),
-              const SizedBox(height: 10),
-              Text(
-                'offline_demo_note'.tr(),
-                style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: colors.primary),
-              ),
               const SizedBox(height: 28),
               _label(context, 'phone'.tr()),
               Directionality(

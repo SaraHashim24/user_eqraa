@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:user_eqraa/models/library_notification.dart';
 import 'package:user_eqraa/models/user_profile.dart';
 
 const _configuredApiBaseUrl = String.fromEnvironment('API_BASE_URL');
@@ -18,7 +19,7 @@ class ApiException implements Exception {
 }
 
 class ApiService {
-  ApiService({http.Client? client, Uri? baseUri})
+  ApiService({http.Client? client, Uri? baseUri, this.languageCode})
     : _client = client ?? http.Client(),
       _baseUri = _withTrailingSlash(
         baseUri ??
@@ -30,6 +31,7 @@ class ApiService {
       );
 
   final http.Client _client;
+  final String Function()? languageCode;
   final Uri _baseUri;
   static const _timeout = Duration(seconds: 20);
   static String get _defaultApiBaseUrl =>
@@ -69,7 +71,11 @@ class ApiService {
 
   Future<UserProfile> getProfile(String token) async {
     final result = await _send('profile', token: token);
-    return UserProfile.fromJson(result);
+    final profile = UserProfile.fromJson(result);
+    if (profile.name.isEmpty || profile.phone.isEmpty) {
+      throw const ApiException('The server returned an invalid profile.');
+    }
+    return profile;
   }
 
   Future<void> updateProfile({
@@ -83,6 +89,8 @@ class ApiService {
           ..headers['Authorization'] = 'Bearer $token'
           ..fields['address'] = address
           ..fields['payment_info'] = paymentInfo;
+    final language = languageCode?.call();
+    if (language != null) request.headers['Accept-Language'] = language;
 
     try {
       final streamed = await _client.send(request).timeout(_timeout);
@@ -99,6 +107,56 @@ class ApiService {
     await _send('logout', method: 'POST', token: token);
   }
 
+  Future<List<LibraryNotification>> getNotifications(String token) async {
+    final payload = await _send('notifications', token: token);
+    final records = _notificationRecords(payload);
+    if (records == null) {
+      throw const ApiException(
+        'The server returned an invalid notifications response.',
+      );
+    }
+    return records
+        .map((record) {
+          try {
+            return LibraryNotification.fromJson(record);
+          } on FormatException {
+            throw const ApiException(
+              'The server returned an invalid notification.',
+            );
+          }
+        })
+        .toList(growable: false);
+  }
+
+  Future<void> markNotificationRead(String token, String id) async {
+    await _send(
+      'notifications/${Uri.encodeComponent(id)}/read',
+      method: 'POST',
+      token: token,
+    );
+  }
+
+  Future<void> markAllNotificationsRead(String token) async {
+    await _send('notifications/read-all', method: 'POST', token: token);
+  }
+
+  Future<void> deleteNotification(String token, String id) async {
+    await _send(
+      'notifications/${Uri.encodeComponent(id)}',
+      method: 'DELETE',
+      token: token,
+    );
+  }
+
+  Future<void> updateFcmToken(String token, String fcmToken) async {
+    await _send(
+      'fcm-token',
+      method: 'POST',
+      token: token,
+      body: {'fcm_token': fcmToken},
+    );
+  }
+
   Future<Map<String, dynamic>> _send(
     String path, {
     String method = 'GET',
@@ -106,6 +164,8 @@ class ApiService {
     String? token,
   }) async {
     final headers = <String, String>{'Accept': 'application/json'};
+    final language = languageCode?.call();
+    if (language != null) headers['Accept-Language'] = language;
     if (body != null) headers['Content-Type'] = 'application/json';
     if (token != null) headers['Authorization'] = 'Bearer $token';
 
@@ -118,6 +178,10 @@ class ApiService {
                 headers: headers,
                 body: body == null ? null : jsonEncode(body),
               )
+              .timeout(_timeout),
+        'DELETE' =>
+          _client
+              .delete(_baseUri.resolve(path), headers: headers)
               .timeout(_timeout),
         _ =>
           _client
@@ -175,6 +239,22 @@ class ApiService {
       }
     }
     return null;
+  }
+
+  List<Map<String, dynamic>>? _notificationRecords(
+    Map<String, dynamic> payload,
+  ) {
+    Object? records = payload['notifications'] ?? payload['data'];
+    if (records is Map<String, dynamic>) {
+      records = records['notifications'] ?? records['data'];
+    }
+    if (records is! List) return null;
+    final result = <Map<String, dynamic>>[];
+    for (final record in records) {
+      if (record is! Map<String, dynamic>) return null;
+      result.add(record);
+    }
+    return result;
   }
 
   static Uri _withTrailingSlash(Uri uri) {

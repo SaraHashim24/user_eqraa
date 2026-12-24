@@ -4,23 +4,34 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:user_eqraa/models/library_notification.dart';
 import 'package:user_eqraa/models/user_profile.dart';
+import 'package:user_eqraa/services/api_service.dart';
 
 enum RegistrationResult { authenticated, accountCreated, failed }
 
 class AuthProvider extends ChangeNotifier {
-  AuthProvider(this._preferences)
-    : _isAuthenticated = _preferences.getBool(_sessionKey) ?? false,
-      _user = _readCachedUser(_preferences);
+  AuthProvider(this._preferences, {ApiService? apiService})
+    : _apiService = apiService,
+      _isAuthenticated = apiService == null
+          ? _preferences.getBool(_sessionKey) ?? false
+          : (_preferences.getString(_apiTokenKey)?.isNotEmpty ?? false),
+      _user =
+          apiService == null ||
+              (_preferences.getString(_apiTokenKey)?.isNotEmpty ?? false)
+          ? _readCachedUser(_preferences)
+          : null;
 
   static const invalidCredentialsMessage =
       'The phone number or password is incorrect.';
   static const _sessionKey = 'local_demo_session';
   static const _userKey = 'auth_user';
+  static const _apiTokenKey = 'api_auth_token';
   static const _accountsKey = 'registered_accounts';
   static const _credentialsKey = 'registered_credentials';
 
   final SharedPreferences _preferences;
+  final ApiService? _apiService;
   UserProfile? _user;
   bool _isAuthenticated;
   bool _isLoading = false;
@@ -32,9 +43,11 @@ class AuthProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   String? get profileError => _profileError;
+  bool get isUsingApi => _apiService != null;
 
   bool accountExists(String phone) =>
-      _user?.phone == phone || _readAccounts().containsKey(phone);
+      _user?.phone == phone ||
+      (_apiService == null && _readAccounts().containsKey(phone));
 
   Map<String, dynamic> _readAccounts() {
     final raw = _preferences.getString(_accountsKey);
@@ -100,6 +113,30 @@ class AuthProvider extends ChangeNotifier {
       return false;
     }
     _beginRequest();
+    if (_apiService != null) {
+      try {
+        final response = await _apiService.login(
+          phone: phone,
+          password: password,
+        );
+        final token = _extractToken(response);
+        if (token == null) {
+          throw const ApiException(
+            'The server did not return an access token.',
+          );
+        }
+        final profile = await _profileForLogin(response, token);
+        await _saveRemoteSession(token, profile);
+        _finishRequest();
+        return true;
+      } on ApiException catch (error) {
+        _failRequest(error.message);
+        return false;
+      } on StateError catch (error) {
+        _failRequest(error.message);
+        return false;
+      }
+    }
     try {
       final saved = _readAccounts()[phone];
       final credential = _readCredentials()[phone];
@@ -140,6 +177,39 @@ class AuthProvider extends ChangeNotifier {
       return RegistrationResult.failed;
     }
     _beginRequest();
+    if (_apiService != null) {
+      try {
+        final response = await _apiService.register(
+          name: name,
+          phone: phone,
+          password: password,
+          address: address,
+        );
+        final token = _extractToken(response);
+        if (token == null) {
+          _finishRequest();
+          return RegistrationResult.accountCreated;
+        }
+        final responseUser = UserProfile.fromJson(response);
+        final user =
+            responseUser.name.isNotEmpty && responseUser.phone.isNotEmpty
+            ? responseUser
+            : UserProfile(
+                name: name.trim(),
+                phone: phone.trim(),
+                address: address.trim(),
+              );
+        await _saveRemoteSession(token, user);
+        _finishRequest();
+        return RegistrationResult.authenticated;
+      } on ApiException catch (error) {
+        _failRequest(error.message);
+        return RegistrationResult.failed;
+      } on StateError catch (error) {
+        _failRequest(error.message);
+        return RegistrationResult.failed;
+      }
+    }
     try {
       await _rememberCredential(phone, password);
       await _saveLocalSession(
@@ -155,6 +225,24 @@ class AuthProvider extends ChangeNotifier {
 
   Future<void> refreshProfile() async {
     _profileError = null;
+    final api = _apiService;
+    if (api != null) {
+      final token = _preferences.getString(_apiTokenKey);
+      if (token == null || token.isEmpty) {
+        _profileError =
+            'Your library session has expired. Please log in again.';
+        notifyListeners();
+        return;
+      }
+      try {
+        final profile = await api.getProfile(token);
+        await _saveRemoteUser(profile);
+      } on ApiException catch (error) {
+        _profileError = error.message;
+      } on StateError catch (error) {
+        _profileError = error.message;
+      }
+    }
     notifyListeners();
   }
 
@@ -172,6 +260,37 @@ class AuthProvider extends ChangeNotifier {
       throw StateError('A name and phone number are required.');
     }
     _beginRequest();
+    if (_apiService != null) {
+      try {
+        final token = _preferences.getString(_apiTokenKey);
+        if (token == null || token.isEmpty) {
+          throw StateError(
+            'Your library session has expired. Please log in again.',
+          );
+        }
+        await _apiService.updateProfile(
+          token: token,
+          address: address.trim(),
+          paymentInfo: paymentInfo.trim(),
+        );
+        await _saveRemoteUser(
+          UserProfile(
+            name: currentUser.name,
+            phone: currentUser.phone,
+            address: address.trim(),
+            paymentInfo: paymentInfo.trim(),
+          ),
+        );
+        _finishRequest();
+        return;
+      } on ApiException catch (error) {
+        _failRequest(error.message);
+        rethrow;
+      } on StateError catch (error) {
+        _failRequest(error.message);
+        rethrow;
+      }
+    }
     try {
       await _saveLocalSession(
         UserProfile(
@@ -190,6 +309,30 @@ class AuthProvider extends ChangeNotifier {
 
   Future<void> logout() async {
     _beginRequest();
+    if (_apiService != null) {
+      try {
+        final token = _preferences.getString(_apiTokenKey);
+        if (token == null || token.isEmpty) {
+          throw StateError(
+            'Your library session has expired. Please log in again.',
+          );
+        }
+        await _apiService.logout(token);
+        await _preferences.remove(_apiTokenKey);
+        await _preferences.remove(_sessionKey);
+        await _preferences.remove(_userKey);
+        _isAuthenticated = false;
+        _user = null;
+        _finishRequest();
+        return;
+      } on ApiException catch (error) {
+        _failRequest(error.message);
+        rethrow;
+      } on StateError catch (error) {
+        _failRequest(error.message);
+        rethrow;
+      }
+    }
     try {
       final current = _user;
       if (current != null) await _rememberAccount(current);
@@ -210,6 +353,93 @@ class AuthProvider extends ChangeNotifier {
   void clearError() {
     _errorMessage = null;
     notifyListeners();
+  }
+
+  Future<List<LibraryNotification>> getNotifications() async {
+    final api = _apiService;
+    final token = _preferences.getString(_apiTokenKey);
+    if (api == null || token == null || token.isEmpty) {
+      throw StateError('Notifications require an authenticated API session.');
+    }
+    return api.getNotifications(token);
+  }
+
+  Future<void> markNotificationRead(String id) async {
+    final api = _apiService;
+    final token = _preferences.getString(_apiTokenKey);
+    if (api == null || token == null || token.isEmpty) {
+      throw StateError('Notifications require an authenticated API session.');
+    }
+    await api.markNotificationRead(token, id);
+  }
+
+  Future<void> markAllNotificationsRead() async {
+    final api = _apiService;
+    final token = _preferences.getString(_apiTokenKey);
+    if (api == null || token == null || token.isEmpty) {
+      throw StateError('Notifications require an authenticated API session.');
+    }
+    await api.markAllNotificationsRead(token);
+  }
+
+  Future<void> deleteNotification(String id) async {
+    final api = _apiService;
+    final token = _preferences.getString(_apiTokenKey);
+    if (api == null || token == null || token.isEmpty) {
+      throw StateError('Notifications require an authenticated API session.');
+    }
+    await api.deleteNotification(token, id);
+  }
+
+  Future<void> updateFcmToken(String fcmToken) async {
+    final api = _apiService;
+    final token = _preferences.getString(_apiTokenKey);
+    if (api == null || token == null || token.isEmpty) {
+      throw StateError(
+        'Push notifications require an authenticated API session.',
+      );
+    }
+    await api.updateFcmToken(token, fcmToken);
+  }
+
+  Future<UserProfile> _profileForLogin(
+    Map<String, dynamic> response,
+    String token,
+  ) async {
+    final profile = UserProfile.fromJson(response);
+    if (profile.name.isNotEmpty && profile.phone.isNotEmpty) return profile;
+    return _apiService!.getProfile(token);
+  }
+
+  String? _extractToken(Map<String, dynamic> response) {
+    Map<String, dynamic>? current = response;
+    for (var depth = 0; current != null && depth < 4; depth++) {
+      for (final key in ['token', 'access_token']) {
+        final value = current[key];
+        if (value is String && value.isNotEmpty) return value;
+      }
+      final nested = current['data'];
+      current = nested is Map<String, dynamic> ? nested : null;
+    }
+    return null;
+  }
+
+  Future<void> _saveRemoteSession(String token, UserProfile user) async {
+    if (!await _preferences.setString(_userKey, jsonEncode(user.toJson()))) {
+      throw StateError('Could not save the library profile.');
+    }
+    if (!await _preferences.setString(_apiTokenKey, token)) {
+      throw StateError('Could not save the library session.');
+    }
+    _user = user;
+    _isAuthenticated = true;
+  }
+
+  Future<void> _saveRemoteUser(UserProfile user) async {
+    if (!await _preferences.setString(_userKey, jsonEncode(user.toJson()))) {
+      throw StateError('Could not save the library profile.');
+    }
+    _user = user;
   }
 
   Future<void> _saveLocalSession(UserProfile user) async {

@@ -6,6 +6,7 @@ import 'package:user_eqraa/core/resources/app_theme.dart';
 import 'package:user_eqraa/pages/splash_page.dart';
 import 'package:user_eqraa/providers/app_settings_provider.dart';
 import 'package:user_eqraa/providers/auth_provider.dart';
+import 'package:user_eqraa/services/api_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,7 +28,16 @@ Future<void> main() async {
           ChangeNotifierProvider(
             create: (_) => AppSettingsProvider(preferences),
           ),
-          ChangeNotifierProvider(create: (_) => AuthProvider(preferences)),
+          ChangeNotifierProvider(
+            create: (_) => AuthProvider(
+              preferences,
+              apiService: ApiService(
+                languageCode: () =>
+                    preferences.getString('locale')?.split('_').first ??
+                    startLocale.languageCode,
+              ),
+            ),
+          ),
         ],
         child: const MyApp(),
       ),

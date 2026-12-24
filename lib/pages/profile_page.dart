@@ -7,6 +7,7 @@ import 'package:user_eqraa/models/user_profile.dart';
 import 'package:user_eqraa/pages/onboarding_page.dart';
 import 'package:user_eqraa/providers/app_settings_provider.dart';
 import 'package:user_eqraa/providers/auth_provider.dart';
+import 'package:user_eqraa/services/api_service.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key, this.onOpenHistory, this.onOpenFavorites});
@@ -30,7 +31,10 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _updateProfile(UserProfile user) async {
     final update = await showDialog<_ProfileUpdate>(
       context: context,
-      builder: (_) => _EditProfileDialog(user: user),
+      builder: (_) => _EditProfileDialog(
+        user: user,
+        allowIdentityChanges: !context.read<AuthProvider>().isUsingApi,
+      ),
     );
 
     if (update == null || !mounted) return;
@@ -43,6 +47,8 @@ class _ProfilePageState extends State<ProfilePage> {
       );
     } on StateError catch (error) {
       if (mounted) _showMessage(error.message.toString());
+    } on ApiException catch (error) {
+      if (mounted) _showMessage(error.message);
     }
   }
 
@@ -76,6 +82,8 @@ class _ProfilePageState extends State<ProfilePage> {
       }
     } on StateError catch (error) {
       if (mounted) _showMessage(error.message.toString());
+    } on ApiException catch (error) {
+      if (mounted) _showMessage(error.message);
     }
   }
 
@@ -346,9 +354,13 @@ class _ProfileUpdate {
 }
 
 class _EditProfileDialog extends StatefulWidget {
-  const _EditProfileDialog({required this.user});
+  const _EditProfileDialog({
+    required this.user,
+    required this.allowIdentityChanges,
+  });
 
   final UserProfile user;
+  final bool allowIdentityChanges;
 
   @override
   State<_EditProfileDialog> createState() => _EditProfileDialogState();
@@ -388,26 +400,28 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextFormField(
-              controller: _nameController,
-              textCapitalization: TextCapitalization.words,
-              textInputAction: TextInputAction.next,
-              decoration: InputDecoration(labelText: 'name'.tr()),
-              validator: (value) =>
-                  (value ?? '').trim().isEmpty ? 'name_required'.tr() : null,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _phoneController,
-              keyboardType: TextInputType.phone,
-              textDirection: TextDirection.ltr,
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[0-9+().\s-]')),
-              ],
-              decoration: InputDecoration(labelText: 'phone'.tr()),
-              validator: _validatePhone,
-            ),
-            const SizedBox(height: 12),
+            if (widget.allowIdentityChanges) ...[
+              TextFormField(
+                controller: _nameController,
+                textCapitalization: TextCapitalization.words,
+                textInputAction: TextInputAction.next,
+                decoration: InputDecoration(labelText: 'name'.tr()),
+                validator: (value) =>
+                    (value ?? '').trim().isEmpty ? 'name_required'.tr() : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _phoneController,
+                keyboardType: TextInputType.phone,
+                textDirection: TextDirection.ltr,
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9+().\s-]')),
+                ],
+                decoration: InputDecoration(labelText: 'phone'.tr()),
+                validator: _validatePhone,
+              ),
+              const SizedBox(height: 12),
+            ],
             TextFormField(
               controller: _addressController,
               textCapitalization: TextCapitalization.sentences,

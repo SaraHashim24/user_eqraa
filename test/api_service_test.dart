@@ -58,6 +58,57 @@ void main() {
     );
   });
 
+  test(
+    'sends the authenticated notification requests from the collection',
+    () async {
+      final requests = <http.Request>[];
+      final api = ApiService(
+        client: MockClient((request) async {
+          requests.add(request);
+          if (request.url.path.endsWith('/notifications') &&
+              request.method == 'GET') {
+            return http.Response(
+              '{"data":[{"id":1,"data":{"message":"Your request was received"},'
+              '"read_at":null}]}',
+              200,
+            );
+          }
+          return http.Response('{}', 200);
+        }),
+        baseUri: Uri.parse('http://localhost:8000/api/'),
+        languageCode: () => 'ar',
+      );
+
+      final notifications = await api.getNotifications('session-token');
+      await api.markNotificationRead('session-token', notifications.single.id);
+      await api.markAllNotificationsRead('session-token');
+      await api.deleteNotification('session-token', notifications.single.id);
+      await api.updateFcmToken('session-token', 'device-token');
+
+      expect(notifications.single.message, 'Your request was received');
+      expect(notifications.single.isRead, isFalse);
+      expect(requests.map((request) => request.method), [
+        'GET',
+        'POST',
+        'POST',
+        'DELETE',
+        'POST',
+      ]);
+      expect(requests.map((request) => request.url.path), [
+        '/api/notifications',
+        '/api/notifications/1/read',
+        '/api/notifications/read-all',
+        '/api/notifications/1',
+        '/api/fcm-token',
+      ]);
+      for (final request in requests) {
+        expect(request.headers['authorization'], 'Bearer session-token');
+        expect(request.headers['accept-language'], 'ar');
+      }
+      expect(jsonDecode(requests.last.body), {'fcm_token': 'device-token'});
+    },
+  );
+
   test('uses the correct loopback host for Windows and Android', () async {
     for (final platform in [TargetPlatform.windows, TargetPlatform.android]) {
       debugDefaultTargetPlatformOverride = platform;
