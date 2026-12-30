@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:user_eqraa/core/providers/theme_provider.dart';
 import 'package:user_eqraa/core/resources/app_theme.dart';
 import 'package:user_eqraa/pages/splash_page.dart';
 import 'package:user_eqraa/providers/app_settings_provider.dart';
@@ -29,6 +30,9 @@ Future<void> main() async {
             create: (_) => AppSettingsProvider(preferences),
           ),
           ChangeNotifierProvider(
+            create: (_) => ThemeProvider(preferences)..loadTheme(),
+          ),
+          ChangeNotifierProvider(
             create: (_) => AuthProvider(
               preferences,
               apiService: ApiService(
@@ -50,17 +54,18 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final settings = context.watch<AppSettingsProvider>();
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Eqraa',
-      locale: context.locale,
-      supportedLocales: context.supportedLocales,
-      localizationsDelegates: context.localizationDelegates,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: settings.themeMode,
-      home: const SplashPage(),
+    return Consumer<ThemeProvider>(
+      builder: (context, themeProvider, _) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: 'Eqraa',
+        locale: context.locale,
+        supportedLocales: context.supportedLocales,
+        localizationsDelegates: context.localizationDelegates,
+        theme: AppTheme.light,
+        darkTheme: AppTheme.dark,
+        themeMode: themeProvider.isDarkTheme ? ThemeMode.dark : ThemeMode.light,
+        home: const SplashPage(),
+      ),
     );
   }
 }

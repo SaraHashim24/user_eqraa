@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:user_eqraa/core/providers/theme_provider.dart';
 import 'package:user_eqraa/core/resources/app_colors.dart';
 import 'package:user_eqraa/models/user_profile.dart';
 import 'package:user_eqraa/pages/onboarding_page.dart';
@@ -102,9 +103,9 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  Future<void> _changeTheme(bool enabled) async {
+  Future<void> _changeTheme(bool _) async {
     try {
-      await context.read<AppSettingsProvider>().setDarkMode(enabled);
+      await context.read<ThemeProvider>().toggleTheme();
     } on StateError {
       if (mounted) _showMessage('settings_failed'.tr());
     } on ArgumentError {
@@ -284,11 +285,13 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                 ),
                 const Divider(indent: 56),
-                SwitchListTile(
-                  secondary: const Icon(Icons.dark_mode_outlined),
-                  title: Text('dark_theme'.tr()),
-                  value: settings.isDarkMode,
-                  onChanged: _changeTheme,
+                Consumer<ThemeProvider>(
+                  builder: (context, theme, _) => SwitchListTile(
+                    secondary: const Icon(Icons.dark_mode_outlined),
+                    title: Text('dark_theme'.tr()),
+                    value: theme.isDarkTheme,
+                    onChanged: _changeTheme,
+                  ),
                 ),
                 const Divider(indent: 56),
                 SwitchListTile(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:user_eqraa/core/providers/theme_provider.dart';
 import 'package:user_eqraa/main.dart';
 import 'package:user_eqraa/pages/language_selection_page.dart';
 import 'package:user_eqraa/pages/onboarding_page.dart';
@@ -32,6 +33,9 @@ void main() {
           providers: [
             ChangeNotifierProvider(
               create: (_) => AppSettingsProvider(preferences),
+            ),
+            ChangeNotifierProvider(
+              create: (_) => ThemeProvider(preferences)..loadTheme(),
             ),
             ChangeNotifierProvider(create: (_) => AuthProvider(preferences)),
           ],

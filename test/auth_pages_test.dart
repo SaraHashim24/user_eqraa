@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:user_eqraa/core/providers/theme_provider.dart';
 import 'package:user_eqraa/core/resources/app_theme.dart';
 import 'package:user_eqraa/pages/create_account_page.dart';
 import 'package:user_eqraa/pages/login_page.dart';
@@ -131,6 +132,9 @@ Widget _app(SharedPreferences preferences, AuthProvider auth, Widget home) =>
       theme: AppTheme.light,
       providers: [
         ChangeNotifierProvider(create: (_) => AppSettingsProvider(preferences)),
+        ChangeNotifierProvider(
+          create: (_) => ThemeProvider(preferences)..loadTheme(),
+        ),
         ChangeNotifierProvider.value(value: auth),
       ],
     );
