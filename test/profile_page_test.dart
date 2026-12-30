@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:user_eqraa/core/providers/theme_provider.dart';
-import 'package:user_eqraa/core/resources/app_theme.dart';
+import 'package:user_eqraa/core/theme/app_theme.dart';
 import 'package:user_eqraa/pages/profile_page.dart';
 import 'package:user_eqraa/providers/app_settings_provider.dart';
 import 'package:user_eqraa/providers/auth_provider.dart';

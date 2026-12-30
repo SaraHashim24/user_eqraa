@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:user_eqraa/core/constants/app_keys.dart';
 
 class ThemeProvider extends ChangeNotifier {
   ThemeProvider(this._preferences);
-
-  static const _darkThemeKey = 'dark_theme';
 
   final SharedPreferences _preferences;
   bool _isDarkTheme = false;
@@ -12,7 +11,7 @@ class ThemeProvider extends ChangeNotifier {
   bool get isDarkTheme => _isDarkTheme;
 
   void loadTheme() {
-    _isDarkTheme = _preferences.getBool(_darkThemeKey) ?? false;
+    _isDarkTheme = _preferences.getBool(AppKeys.isDarkThemeKey) ?? false;
     notifyListeners();
   }
 
@@ -22,7 +21,7 @@ class ThemeProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      if (!await _preferences.setBool(_darkThemeKey, _isDarkTheme)) {
+      if (!await _preferences.setBool(AppKeys.isDarkThemeKey, _isDarkTheme)) {
         throw StateError('Failed to persist the theme mode.');
       }
     } catch (_) {

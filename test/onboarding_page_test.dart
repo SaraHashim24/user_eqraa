@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:user_eqraa/core/resources/app_theme.dart';
+import 'package:user_eqraa/core/theme/app_theme.dart';
 import 'package:user_eqraa/pages/create_account_page.dart';
 import 'package:user_eqraa/pages/onboarding_page.dart';
 import 'package:user_eqraa/providers/app_settings_provider.dart';
