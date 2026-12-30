@@ -78,6 +78,8 @@
     "settings_failed":  "Could not save this setting.",
     "logged_out":  "You have been logged out.",
     "notifications":  "Notifications",
+    "notification_details":  "Notification details",
+    "notification_data":  "Notification data",
     "notifications_empty":  "You have no notifications.",
     "mark_all_read":  "Mark all as read",
     "mark_read":  "Mark as read",

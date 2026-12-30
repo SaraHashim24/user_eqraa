@@ -78,6 +78,8 @@
     "settings_failed":  "تعذر حفظ هذا الإعداد.",
     "logged_out":  "تم تسجيل خروجك.",
     "notifications":  "الإشعارات",
+    "notification_details":  "تفاصيل الإشعار",
+    "notification_data":  "بيانات الإشعار",
     "notifications_empty":  "لا توجد إشعارات.",
     "mark_all_read":  "تحديد الكل كمقروء",
     "mark_read":  "تحديد كمقروء",
