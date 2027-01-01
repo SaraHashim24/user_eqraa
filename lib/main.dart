@@ -12,10 +12,11 @@ import 'package:user_eqraa/providers/auth_provider.dart';
 
 import 'firebase_options.dart';
 
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  final navigatorKey = GlobalKey<NavigatorState>();
   final pushNotifications = PushNotificationService(navigatorKey);
   await pushNotifications.initialize();
   await EasyLocalization.ensureInitialized();

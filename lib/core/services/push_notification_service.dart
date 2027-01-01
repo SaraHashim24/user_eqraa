@@ -40,32 +40,37 @@ class PushNotificationService {
     }
 
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
-    await _messaging.requestPermission(alert: true, badge: true, sound: true);
+    await requestPermission();
     await _messaging.setForegroundNotificationPresentationOptions(
       alert: false,
       badge: false,
       sound: false,
     );
-    await _initializeLocalNotifications();
+    await getToken();
+    await setupLocalNotifications();
+    listenToMessages();
+    await checkForInitialMessage();
+  }
 
-    FirebaseMessaging.onMessage.listen(_showForegroundNotification);
-    FirebaseMessaging.onMessageOpenedApp.listen(_openRemoteNotification);
+  Future<void> requestPermission() async {
+    await _messaging.requestPermission(alert: true, badge: true, sound: true);
+  }
 
-    final initialMessage = await _messaging.getInitialMessage();
-    if (initialMessage != null) {
-      _pendingNotification = _payloadFor(initialMessage);
-    } else {
-      final launchDetails = await _localNotifications
-          .getNotificationAppLaunchDetails();
-      if (launchDetails?.didNotificationLaunchApp == true) {
-        _pendingNotification = _decodePayload(
-          launchDetails?.notificationResponse?.payload,
-        );
-      }
+  Future<String?> getToken() async {
+    try {
+      // ignore: deprecated_member_use
+      return await _messaging.getToken();
+    } on FirebaseException catch (error, stackTrace) {
+      log(
+        'Could not retrieve Firebase Messaging token.',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return null;
     }
   }
 
-  Future<void> _initializeLocalNotifications() async {
+  Future<void> setupLocalNotifications() async {
     const settings = InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),
       iOS: DarwinInitializationSettings(
@@ -78,7 +83,10 @@ class PushNotificationService {
     await _localNotifications.initialize(
       settings: settings,
       onDidReceiveNotificationResponse: (response) {
-        _openPayload(response.payload);
+        final notification = _decodePayload(response.payload);
+        if (notification != null) {
+          handleNotificationTap(data: notification);
+        }
       },
     );
 
@@ -89,7 +97,30 @@ class PushNotificationService {
     await androidNotifications?.createNotificationChannel(_channel);
   }
 
-  Future<void> _showForegroundNotification(RemoteMessage message) async {
+  void listenToMessages() {
+    FirebaseMessaging.onMessage.listen(showLocalNotification);
+    FirebaseMessaging.onMessageOpenedApp.listen(
+      (message) => handleNotificationTap(message: message),
+    );
+  }
+
+  Future<void> checkForInitialMessage() async {
+    final initialMessage = await _messaging.getInitialMessage();
+    if (initialMessage != null) {
+      _pendingNotification = _payloadFor(initialMessage);
+      return;
+    }
+
+    final launchDetails = await _localNotifications
+        .getNotificationAppLaunchDetails();
+    if (launchDetails?.didNotificationLaunchApp == true) {
+      _pendingNotification = _decodePayload(
+        launchDetails?.notificationResponse?.payload,
+      );
+    }
+  }
+
+  Future<void> showLocalNotification(RemoteMessage message) async {
     final title = _messageText(
       message.notification?.title,
       message.data['title'],
@@ -97,35 +128,59 @@ class PushNotificationService {
     final body = _messageText(message.notification?.body, message.data['body']);
     if (title == null && body == null) return;
 
-    await _localNotifications.show(
-      id: message.hashCode,
-      title: title ?? 'Eqraa',
-      body: body ?? '',
-      notificationDetails: const NotificationDetails(
-        android: AndroidNotificationDetails(
+    const AndroidNotificationDetails androidDetails =
+        AndroidNotificationDetails(
           'eqraa_notifications',
           'Eqraa notifications',
           channelDescription: 'Notifications from the Eqraa library',
           importance: Importance.max,
           priority: Priority.high,
-        ),
-        iOS: DarwinNotificationDetails(
-          presentAlert: true,
-          presentBadge: true,
-          presentSound: true,
-        ),
+          showWhen: true,
+        );
+
+    const NotificationDetails platformDetails = NotificationDetails(
+      android: androidDetails,
+      iOS: DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
       ),
+    );
+
+    await _localNotifications.show(
+      id: message.hashCode,
+      title: title ?? 'Eqraa',
+      body: body ?? '',
+      notificationDetails: platformDetails,
       payload: jsonEncode(_payloadFor(message)),
     );
   }
+ 
+  void handleNotificationTap({
+    Map<String, dynamic>? data,
+    RemoteMessage? message,
+  }) {
+    final notification = message != null ? _payloadFor(message) : data;
+    if (notification == null) return;
 
-  void _openRemoteNotification(RemoteMessage message) {
-    _openNotification(_payloadFor(message));
-  }
+    final navigator = navigatorKey.currentState;
+    if (navigator == null) {
+      _pendingNotification = notification;
+      return;
+    }
 
-  void _openPayload(String? payload) {
-    final notification = _decodePayload(payload);
-    if (notification != null) _openNotification(notification);
+    final notificationData = notification['data'];
+    navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => PushNotificationPage(
+          title: notification['title'] as String?,
+          body: notification['body'] as String?,
+          data: notificationData is Map<String, dynamic>
+              ? notificationData
+              : const {},
+        ),
+      ),
+    );
   }
 
   Map<String, dynamic>? _decodePayload(String? payload) {
@@ -165,28 +220,9 @@ class PushNotificationService {
     return null;
   }
 
-  void _openNotification(Map<String, dynamic> notification) {
-    final navigator = navigatorKey.currentState;
-    if (navigator == null) {
-      _pendingNotification = notification;
-      return;
-    }
-
-    final data = notification['data'];
-    navigator.push(
-      MaterialPageRoute<void>(
-        builder: (_) => PushNotificationPage(
-          title: notification['title'] as String?,
-          body: notification['body'] as String?,
-          data: data is Map<String, dynamic> ? data : const {},
-        ),
-      ),
-    );
-  }
-
   void openPendingNotification() {
     final notification = _pendingNotification;
     _pendingNotification = null;
-    if (notification != null) _openNotification(notification);
+    if (notification != null) handleNotificationTap(data: notification);
   }
 }
